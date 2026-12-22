@@ -74,9 +74,13 @@ Why the agent goes through HTTP to its own `/mcp` instead of importing the tools
 | `src/agent/planner.ts` | Policy: decide which MCP tools to call, in what order, how to phrase/stream the reply, when to ask. |
 | `src/agent/tools.ts` | Real MCP `Client` per chat turn, `AgentEvent` trace, `ToolError`. |
 | `src/agent/session.ts` | `chat_sessions.state` JSON: pending confirmation, clarify context, last order id. |
-| `src/routes/api.ts` | REST handlers, Zod validation, central error handler, order SSE stream. |
+| `src/routes/api.ts` | REST handlers, Zod validation, central error handler, order SSE stream, discovery/menu/checkout endpoints for the UI. |
 | `src/routes/chat.ts` | SSE endpoint; opens toolbox per request, persists session state. |
 | `src/eval/run.ts` | Boots app in-process, runs 40 intents, writes `evals/results.json` + `report.md`. |
+| `web/src/App.tsx` | Storefront orchestrator: auth/boot, tabs, SSE chat handling, cart/checkout, order streams, toasts, voice. |
+| `web/src/components/` | `Landing`, `FoodScene` (CSS 3D hero), `Discover`, `MenuModal`, `GenieChat`, `CartDrawer`, `OrdersView`, `ProfileModal`, shared `ui` + `icons`. |
+| `web/src/styles/` | Design tokens/reset (`base`), then `landing`, `shell`, `discover`, `menu`, `chat`, `cart`, `orders`, `profile`; aggregated by `web/src/styles.css`. |
+| `web/public/img/` | 33 bundled food photos + `CREDITS.md` (Wikimedia Commons attribution). |
 
 ---
 
@@ -145,6 +149,17 @@ sequenceDiagram
   P-->>B: done {tool_calls, latency_ms}
   R->>R: save session state; close MCP client
 ```
+
+### 2.4 Web UI paths
+
+The SPA has two checkout routes into the same commerce layer:
+
+- **Chat** — `POST /api/chat` streams `tool_call` / `tool_result` / `text` / `cart` / `preview` / `pending` / `order`. The UI shows the live MCP trace, then a confirm bar. `yes` / `no` are sent back as ordinary chat turns; the planner calls `place_order` only after a yes. On `order`, the UI upserts the order, clears the cart and switches to the Orders tab.
+- **Discover / cart drawer** — `GET /api/restaurants` and `GET /api/restaurants/:id/menu` render cards and the menu modal (both annotate `safe` / `best_dish`). Adding uses `POST /api/cart/items`; checkout uses `POST /api/cart/preview` → `POST /api/orders`. The confirmation code, 10-minute expiry and the above-₹2,000 checkbox are rendered from the preview response, so the REST path cannot skip a guardrail either.
+
+The cart is server-side (`GET /api/cart`), so chat, discovery and MCP all see the same cart. A mixed-restaurant add returns `409 CART_RESTAURANT_MISMATCH`; the UI resolves it with an explicit "start a fresh cart?" dialog, clears, and retries. Every add/quantity change invalidates the local preview and pending confirmation, matching the server-side `CART_CHANGED` rule. Orders are tracked with `GET /api/orders/:id/stream`, one `AbortController` per live order, and the streams are aborted on logout.
+
+Overlays (menu, cart drawer, profile) are portaled to `<body>` so they sit above the sticky nav and any animated stacking context. Fonts (`@fontsource-variable/bricolage-grotesque`, `@fontsource-variable/plus-jakarta-sans`) and all photos are bundled locally — no runtime CDN calls.
 
 ---
 

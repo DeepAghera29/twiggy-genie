@@ -10,13 +10,20 @@ import {
 import { AppError } from '../errors.js';
 import { getDb, getUserById } from '../db.js';
 import {
+  addToCart,
   cancelOrder,
   clearCart,
   getCart,
+  getMenu,
   listOrders,
+  placeOrder,
+  previewOrder,
+  searchRestaurants,
   trackOrder,
   updateCartItem,
   usualFor,
+  type MenuFilters,
+  type SearchFilters,
 } from '../domain/commerce.js';
 import { ALLERGENS, CITIES, DIETS, type Allergen, type Diet, type User } from '../types.js';
 import { cityInfo } from '../util.js';
@@ -68,6 +75,39 @@ const updateMeSchema = z.object({
   address_line: z.string().trim().min(3).max(200).optional(),
   lat: z.number().min(-90).max(90).optional(),
   lng: z.number().min(-180).max(180).optional(),
+});
+
+const bit = z.enum(['0', '1']);
+
+const restaurantQuerySchema = z.object({
+  q: z.string().trim().max(80).optional(),
+  cuisine: z.string().trim().max(40).optional(),
+  veg: bit.optional(),
+  jain: bit.optional(),
+  max_price: z.coerce.number().int().min(0).max(100000).optional(),
+  max_eta_minutes: z.coerce.number().int().min(1).max(600).optional(),
+  min_rating: z.coerce.number().min(0).max(5).optional(),
+  open_now: bit.optional(),
+  spice_min: z.coerce.number().int().min(0).max(5).optional(),
+  limit: z.coerce.number().int().min(1).max(25).optional(),
+});
+
+const menuQuerySchema = z.object({
+  veg_only: bit.optional(),
+  jain_only: bit.optional(),
+  safe_only: bit.optional(),
+  max_price: z.coerce.number().int().min(0).max(100000).optional(),
+  limit: z.coerce.number().int().min(1).max(100).optional(),
+});
+
+const addToCartSchema = z.object({
+  dish_id: z.string().trim().min(1).max(20),
+  quantity: z.number().int().min(1).max(50).default(1),
+});
+
+const placeOrderSchema = z.object({
+  confirmation_id: z.string().trim().min(3).max(120),
+  confirm_above_2000: z.boolean().default(false),
 });
 
 function publicUser(user: User) {
@@ -184,6 +224,71 @@ export function mountApi(app: Express): void {
         user_id: result.userId,
         profile: publicUser(result.user),
       });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // ---- Discover: the same search/menu use cases as the MCP tools, over REST ----
+  app.get('/api/restaurants', requireUser, (req: AuthedRequest, res, next) => {
+    try {
+      const q = restaurantQuerySchema.parse(req.query);
+      const filters: SearchFilters = {
+        query: q.q || undefined,
+        cuisine: q.cuisine || undefined,
+        veg: q.veg === '1' ? true : undefined,
+        jain: q.jain === '1' ? true : undefined,
+        max_price: q.max_price,
+        max_eta_minutes: q.max_eta_minutes,
+        min_rating: q.min_rating,
+        open_now: q.open_now === '0' ? false : true,
+        spice_min: q.spice_min,
+        limit: q.limit ?? 24,
+      };
+      res.json(searchRestaurants(req.user!, filters));
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.get('/api/restaurants/:id/menu', requireUser, (req: AuthedRequest, res, next) => {
+    try {
+      const q = menuQuerySchema.parse(req.query);
+      const filters: MenuFilters = {
+        veg_only: q.veg_only === '1' ? true : undefined,
+        jain_only: q.jain_only === '1' ? true : undefined,
+        safe_only: q.safe_only === '1' ? true : undefined,
+        max_price: q.max_price,
+        limit: q.limit,
+      };
+      res.json(getMenu(req.user!, req.params.id, filters));
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // ---- Cart + direct checkout (same service-layer guardrails as MCP) ----
+  app.post('/api/cart/items', requireUser, (req: AuthedRequest, res, next) => {
+    try {
+      const body = addToCartSchema.parse(req.body ?? {});
+      res.status(201).json({ ok: true, ...addToCart(req.user!, body.dish_id, body.quantity) });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.post('/api/cart/preview', requireUser, (req: AuthedRequest, res, next) => {
+    try {
+      res.json(previewOrder(req.user!));
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.post('/api/orders', requireUser, (req: AuthedRequest, res, next) => {
+    try {
+      const body = placeOrderSchema.parse(req.body ?? {});
+      res.status(201).json(placeOrder(req.user!, body.confirmation_id, body.confirm_above_2000));
     } catch (err) {
       next(err);
     }

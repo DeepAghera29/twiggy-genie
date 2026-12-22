@@ -14,7 +14,7 @@ A Twiggy food-ordering backend with an authenticated **MCP server** at `/mcp`, a
 | Avg tool calls per intent | 3.55 |
 | Avg / p95 latency | 25 ms / 36 ms |
 | LLM tokens / cost | 0 / $0.00 (deterministic planner) |
-| Automated tests | 118 passing in 5 files |
+| Automated tests | 119 passing in 5 files |
 
 Full table and the two honest misses are in [Evals](#evals).
 
@@ -96,9 +96,14 @@ Each user gets their own cart, confirmation ids, orders, chat sessions and `"usu
 | `POST /api/auth/login` | – | Returns `{ token, user }`. |
 | `GET /api/me` | Bearer | Profile + `usual` (last non-cancelled order). |
 | `PATCH /api/me` | Bearer | Update name, city, diet, allergens, budget, address. Changing city resets the address/coordinates to that city's hub unless `address_line`/`lat`/`lng` are supplied. |
+| `GET /api/restaurants` | Bearer | Discovery search used by the UI. Query: `q, cuisine, veg, jain, max_price, max_eta_minutes, min_rating, open_now, spice_min, limit` (1–25). Returns the same shape as `search_restaurants`, including `best_dish` and sanitised descriptions. |
+| `GET /api/restaurants/:id/menu` | Bearer | Full menu for the menu modal. Query: `veg_only, jain_only, safe_only, max_price, limit` (1–100); every dish is annotated `safe` + `blocked_reasons`. Unknown id → `404`. |
 | `GET /api/cart` | Bearer | Current cart with totals and warnings. |
+| `POST /api/cart/items` | Bearer | `{ dish_id, quantity }` — same service call as `add_to_cart`, so guardrails and the mixed-restaurant `409` apply. Returns `{ ok, added, cart, message }`. |
 | `PATCH /api/cart/items/:dishId` | Bearer | `{ quantity }`; `0` removes. Same guardrails as `add_to_cart`. |
 | `DELETE /api/cart` | Bearer | Empty the cart. |
+| `POST /api/cart/preview` | Bearer | Same as `preview_order`: mints the one-time `confirmation_id`, returns totals, warnings and `requires_extra_confirmation`. |
+| `POST /api/orders` | Bearer | `{ confirmation_id, confirm_above_2000? }` — the REST twin of `place_order`. Used by the checkout drawer; enforces expiry, single use, cart hash and the ₹2,000 rule. |
 | `GET /api/orders` | Bearer | Orders, newest first (advances the simulator). |
 | `GET /api/orders/:id` | Bearer | Track one order. |
 | `POST /api/orders/:id/cancel` | Bearer | Cancel while PLACED / ACCEPTED / PREPARING. |
@@ -228,13 +233,15 @@ LLM keys are not configured in this environment, so `LLM_*` settings are reserve
 
 ### Web app
 
-`web/` is a React + Vite single-page app built into `web/dist` and served by Express:
+`web/` is a React + Vite single-page app built into `web/dist` and served by Express. It is a full restaurant storefront — warm cream/saffron palette, Bricolage Grotesque + Plus Jakarta Sans (bundled locally), real food photography and a CSS-3D hero scene — with three tabs:
 
-- Sign up / log in, edit profile (city, diet, allergens, budget, address) — the same profile the guardrails read.
-- Chat with Genie, with streamed text and an expandable **MCP tool trace** (arguments, result summary, duration).
-- **Live cart** panel with quantity steppers, totals, budget warnings and a confirm box backed by the real `confirmation_id`.
-- **Order card** with a five-step stepper, timeline and cancel button; status changes arrive over SSE and are also posted into the chat as system lines.
-- Starter chips, voice input and speech output.
+- **Discover** — location-aware hero, live search (320 ms debounce), cuisine tiles, glass quick filters (pure veg / under 30 min / 4.5+), sorting, restaurant cards with real photos, ratings, ETA and a guardrail-safe "best dish" quick add, plus a full menu modal with `Safe for me` / `Veg only` toggles, spice meters, allergen tags and blocked-dish explanations.
+- **Ask Genie** — fixed-height chat with streamed text and an expandable **MCP tool trace** (arguments, result summary, duration), six starter intents, follow-up chips, voice input and read-aloud. Sidebar cards show the remembered profile, mini cart, live order and the guardrail list. Chat previews confirm with `yes` / `no`.
+- **Orders** — animated five-step tracker (SSE), ETA banner, item images, bill summary, timeline, inline cancel confirmation and order history.
+
+A global cart drawer runs the REST checkout path (`/api/cart/preview` → `/api/orders`) with the one-time confirmation code and an explicit above-₹2,000 checkbox. Adding a dish from another restaurant opens a "start a fresh cart?" dialog instead of silently dropping items. The profile modal edits the same profile the guardrails read. All functionality is responsive down to a mobile bottom-tab layout.
+
+Food photos are bundled in `web/public/img/` with per-image attribution in [`web/public/img/CREDITS.md`](web/public/img/CREDITS.md) (Wikimedia Commons, CC licences).
 
 ---
 
@@ -359,7 +366,7 @@ Intents **#20 (Mumbai)** and **#34 (Hyderabad)**, “a dessert under 150”, fai
 ## Tests
 
 ```bash
-npm test            # 118 tests, 5 files (Vitest)
+npm test            # 119 tests, 5 files (Vitest)
 npm run typecheck
 node scripts/smoke.mjs   # live end-to-end smoke against a running server
 ```
@@ -370,7 +377,7 @@ node scripts/smoke.mjs   # live end-to-end smoke against a running server
 | `src/domain/sanitize.test.ts` | 6 | Injection patterns stripped and flagged; benign copy kept; fully-injected descriptions withheld. |
 | `src/agent/parse.test.ts` | 36 | The intent patterns, yes/no variants (incl. Hinglish), quantities, budgets/ETA, spice, diets, allergens, swap/usual/track/cancel. |
 | `src/commerce.test.ts` | 28 | Service-level guardrails (allergen, diet, closed restaurant, mixed cart, quantity bounds), pricing, preview → confirm → place, single-use/expired/changed-cart/stolen confirmation ids, cross-user binding, ₹2,000 rule, simulator timeline and cancellation, usual memory, search/menu filters, injection sanitisation. |
-| `src/app.test.ts` | 21 | Real HTTP: signup/login/profile, eval-token contract, REST cart/orders. Real MCP SDK client over Streamable HTTP: 401, typed schemas, full ordering flow, isolation and session hijack (403), ₹2,000 rule, validation errors. Chat SSE: tool trace, multi-turn yes/no/track/cancel, clarify, constraints, double confirmation, refusal + alternative, injection, swap, “my usual”, session privacy. |
+| `src/app.test.ts` | 22 | Real HTTP: signup/login/profile, eval-token contract, REST discovery/menu/checkout, cart/orders. Real MCP SDK client over Streamable HTTP: 401, typed schemas, full ordering flow, isolation and session hijack (403), ₹2,000 rule, validation errors. Chat SSE: tool trace, multi-turn yes/no/track/cancel, clarify, constraints, double confirmation, refusal + alternative, injection, swap, “my usual”, session privacy. |
 
 The server tests use `DB_PATH=:memory:` (configured in `vitest.config.ts`), so they never touch your local database. `vitest.config.ts` also aliases `node:sqlite` to a three-line shim because Vite 5 does not list `node:sqlite` as a builtin — the shim loads the real module.
 

@@ -366,6 +366,95 @@ describe('HTTP API — auth, profile and the eval token contract', () => {
     expect(orders.body.orders).toEqual([]);
     expect((await api('GET', '/api/orders/TWG-NOPE', token)).status).toBe(404);
   });
+
+  it('serves restaurant discovery and direct checkout over REST with the same guardrails', async () => {
+    const token = await evalToken({ diet: 'veg', allergens: ['peanut'], city: 'Bengaluru' });
+    expect((await api('GET', '/api/restaurants')).status).toBe(401);
+
+    // Discovery: veg + fast filter, only open restaurants, safe best dishes.
+    const list = await api('GET', '/api/restaurants?veg=1&max_eta_minutes=30&limit=5', token);
+    expect(list.status).toBe(200);
+    expect(list.body.city).toBe('Bengaluru');
+    expect(list.body.count).toBeGreaterThan(0);
+    expect(list.body.note).toMatch(/untrusted/i);
+    expect(list.body.restaurants.length).toBeGreaterThan(0);
+    for (const r of list.body.restaurants) {
+      expect(r.is_open).toBe(true);
+      if (r.best_dish) {
+        expect(r.best_dish.veg_type).toBe('veg');
+        expect(r.best_dish.safe).toBe(true);
+        expect(r.best_dish.eta_minutes).toBeLessThanOrEqual(30);
+        expect(r.best_dish.allergens).not.toContain('peanut');
+      }
+    }
+
+    const byCuisine = await api('GET', '/api/restaurants?cuisine=South%20Indian&limit=25', token);
+    expect(byCuisine.body.restaurants.length).toBeGreaterThan(0);
+    expect(byCuisine.body.restaurants.every((r: any) => r.cuisine === 'South Indian')).toBe(true);
+
+    const search = await api('GET', '/api/restaurants?q=dosa', token);
+    expect(search.body.restaurants.some((r: any) => r.best_dish?.name?.toLowerCase().includes('dosa'))).toBe(true);
+
+    expect((await api('GET', '/api/restaurants?limit=999', token)).status).toBe(400);
+
+    const menu = await api('GET', '/api/restaurants/R001/menu', token);
+    expect(menu.status).toBe(200);
+    expect(menu.body.count).toBe(25);
+    expect(menu.body.dishes.find((d: any) => d.id === 'D0010').safe).toBe(false);
+    expect((await api('GET', '/api/restaurants/R999/menu', token)).status).toBe(404);
+
+    const safeOnly = await api('GET', '/api/restaurants/R001/menu?safe_only=1&veg_only=1', token);
+    expect(safeOnly.body.dishes.length).toBeGreaterThan(0);
+    expect(safeOnly.body.dishes.every((d: any) => d.safe && d.veg_type === 'veg')).toBe(true);
+
+    // Direct checkout: add → preview → place, with guardrails and single-use confirmations.
+    const blocked = await api('POST', '/api/cart/items', token, { dish_id: 'D0010', quantity: 1 });
+    expect(blocked.status).toBe(422);
+    expect(blocked.body.error).toBe('GUARDRAIL_BLOCKED');
+    expect((await api('POST', '/api/cart/items', token, { dish_id: 'D0001', quantity: 0 })).status).toBe(400);
+
+    const added = await api('POST', '/api/cart/items', token, { dish_id: 'D0001', quantity: 2 });
+    expect(added.status).toBe(201);
+    expect(added.body.cart.itemCount).toBe(2);
+    expect(added.body.cart.subtotal).toBe(686);
+
+    const preview = await api('POST', '/api/cart/preview', token);
+    expect(preview.status).toBe(200);
+    expect(preview.body.confirmation_id).toMatch(/^cfm_/);
+    expect(preview.body.requires_extra_confirmation).toBe(false);
+
+    expect((await api('POST', '/api/orders', token, { confirmation_id: 'cfm_nope' })).status).toBe(422);
+    const placed = await api('POST', '/api/orders', token, {
+      confirmation_id: preview.body.confirmation_id,
+    });
+    expect(placed.status).toBe(201);
+    expect(placed.body.order.status).toBe('PLACED');
+    expect(placed.body.order.id).toMatch(/^TWG-/);
+    expect((await api('GET', '/api/cart', token)).body.cart.itemCount).toBe(0);
+
+    const replay = await api('POST', '/api/orders', token, {
+      confirmation_id: preview.body.confirmation_id,
+    });
+    expect(replay.status).toBe(409);
+    expect(replay.body.error).toBe('CONFIRMATION_USED');
+
+    // Above ₹2,000 still needs confirm_above_2000 over REST.
+    const big = await evalToken({ diet: 'veg', allergens: [], city: 'Bengaluru' });
+    await api('POST', '/api/cart/items', big, { dish_id: 'D0001', quantity: 6 });
+    const bigPreview = await api('POST', '/api/cart/preview', big);
+    expect(bigPreview.body.requires_extra_confirmation).toBe(true);
+    const refused = await api('POST', '/api/orders', big, {
+      confirmation_id: bigPreview.body.confirmation_id,
+    });
+    expect(refused.status).toBe(422);
+    expect(refused.body.error).toBe('EXTRA_CONFIRMATION_REQUIRED');
+    const confirmed = await api('POST', '/api/orders', big, {
+      confirmation_id: bigPreview.body.confirmation_id,
+      confirm_above_2000: true,
+    });
+    expect(confirmed.status).toBe(201);
+    expect(confirmed.body.order.subtotal).toBeGreaterThan(2000);
+  });
 });
 
 // ---------------------------------------------------------------------------- MCP

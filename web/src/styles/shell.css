@@ -1,0 +1,518 @@
+/* ============================================================
+   App shell: top navigation, boot screen, toasts, dialogs
+   ============================================================ */
+.app-shell {
+  min-height: 100vh;
+  background: radial-gradient(900px 420px at 92% -10%, #ffe6cc 0%, transparent 60%),
+    radial-gradient(700px 380px at -5% 0%, #ffeeda 0%, transparent 55%), var(--bg);
+}
+
+.topnav {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: rgba(255, 248, 239, 0.84);
+  backdrop-filter: blur(18px) saturate(1.3);
+  border-bottom: 1px solid var(--line);
+}
+
+.topnav-inner {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  max-width: 1320px;
+  height: 68px;
+  margin: 0 auto;
+  padding: 10px 26px;
+}
+
+.nav-logo {
+  display: flex;
+  align-items: center;
+  padding: 0;
+  border: none;
+  background: none;
+  flex: none;
+}
+
+.nav-tabs {
+  display: flex;
+  gap: 3px;
+  margin: 0 auto;
+  padding: 5px;
+  border-radius: 999px;
+  background: rgba(28, 19, 12, 0.055);
+}
+
+.nav-tabs button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 18px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--muted);
+  white-space: nowrap;
+  transition: all 0.2s ease;
+}
+
+.nav-tabs button:hover {
+  color: var(--ink);
+}
+
+.nav-tabs button.active {
+  background: #fff;
+  color: var(--ink);
+  box-shadow: var(--shadow-sm);
+}
+
+.nav-tabs button.active svg {
+  color: var(--orange);
+}
+
+.tab-spark {
+  width: 7px;
+  height: 7px;
+  margin-left: 1px;
+  border-radius: 50%;
+  background: #c4b4a3;
+  flex: none;
+}
+
+.tab-spark.busy {
+  background: var(--orange);
+  animation: pulseDot 1s infinite;
+}
+
+.tab-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--orange);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.nav-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.nav-city {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.7);
+  border: 1px solid var(--line);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.nav-city svg {
+  color: var(--orange);
+}
+
+.cart-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 16px;
+  border: none;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff7ee;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 13.5px;
+  transition: transform 0.15s ease, background 0.2s ease;
+}
+
+.cart-btn:hover {
+  background: #2e2016;
+  transform: translateY(-1px);
+}
+
+.cart-badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--orange);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  border: 2px solid var(--bg);
+  animation: pop 0.3s ease;
+}
+
+.avatar-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px 4px 4px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.7);
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 13.5px;
+  color: var(--ink);
+  transition: all 0.18s ease;
+}
+
+.avatar-btn:hover {
+  background: #fff;
+  box-shadow: var(--shadow-sm);
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--grad);
+  color: #fff;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 15px;
+  flex: none;
+}
+
+.avatar.lg {
+  width: 54px;
+  height: 54px;
+  font-size: 22px;
+}
+
+.app-main {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 26px 26px 70px;
+}
+
+.app-main.view-genie {
+  padding-top: 20px;
+}
+
+/* ---------- Boot screen ---------- */
+.boot-screen {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  background: radial-gradient(800px 400px at 50% 20%, #ffe6cc, transparent 70%), var(--bg);
+}
+
+.boot-screen p {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.boot-bar {
+  width: 160px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(28, 19, 12, 0.08);
+  overflow: hidden;
+}
+
+.boot-bar i {
+  display: block;
+  width: 45%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--grad);
+  animation: bootSlide 1.1s ease-in-out infinite alternate;
+}
+
+/* ---------- Toasts ---------- */
+.toasts {
+  position: fixed;
+  left: 50%;
+  bottom: 26px;
+  transform: translateX(-50%);
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: min(460px, calc(100vw - 32px));
+  pointer-events: none;
+}
+
+.toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 11px 12px 11px 14px;
+  border-radius: 16px;
+  background: #1c130c;
+  color: #fff8ef;
+  box-shadow: var(--shadow-lg);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  animation: toastIn 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
+}
+
+.toast-success {
+  background: #0f3d28;
+}
+
+.toast-error {
+  background: #5a1a14;
+}
+
+.toast-ico {
+  font-size: 17px;
+  flex: none;
+}
+
+.toast-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.toast-x {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  color: inherit;
+  flex: none;
+}
+
+/* ---------- Confirm dialog ---------- */
+.overlay-confirm {
+  z-index: 110;
+}
+
+.confirm-dialog {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: min(420px, 100%);
+  padding: 26px 24px 22px;
+  border-radius: 24px;
+  background: #fffaf4;
+  box-shadow: var(--shadow-lg);
+  text-align: center;
+  animation: modalIn 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+}
+
+.confirm-dialog-ico {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: var(--grad-warm);
+  font-size: 34px;
+}
+
+.confirm-dialog h3 {
+  font-size: 21px;
+  letter-spacing: -0.02em;
+}
+
+.confirm-dialog p {
+  margin-bottom: 10px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.confirm-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 9px;
+}
+
+/* ---------- Listening pill ---------- */
+.listening-pill {
+  position: fixed;
+  left: 50%;
+  bottom: 92px;
+  transform: translateX(-50%);
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: #1c130c;
+  color: #fff8ef;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: var(--shadow-lg);
+  white-space: nowrap;
+}
+
+.mic-wave {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 16px;
+}
+
+.mic-wave i {
+  width: 3px;
+  border-radius: 3px;
+  background: #ff9a3d;
+  transform-origin: center;
+  animation: eq 1s ease-in-out infinite;
+}
+
+.mic-wave i:nth-child(1) {
+  height: 8px;
+}
+.mic-wave i:nth-child(2) {
+  height: 16px;
+  animation-delay: 0.12s;
+}
+.mic-wave i:nth-child(3) {
+  height: 11px;
+  animation-delay: 0.24s;
+}
+.mic-wave i:nth-child(4) {
+  height: 15px;
+  animation-delay: 0.36s;
+}
+
+/* ---------- Responsive navigation ---------- */
+@media (max-width: 1100px) {
+  .nav-city,
+  .avatar-name {
+    display: none;
+  }
+
+  .topnav-inner {
+    gap: 10px;
+  }
+
+  .app-main {
+    padding: 22px 20px 70px;
+  }
+}
+
+@media (max-width: 820px) {
+  .logo-tag {
+    display: none;
+  }
+
+  .logo-word {
+    font-size: 22px;
+  }
+
+  .cart-btn-label {
+    display: none;
+  }
+
+  .cart-btn {
+    padding: 10px 12px;
+  }
+
+  .nav-tabs button {
+    padding: 9px 12px;
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 760px) {
+  .topnav-inner {
+    height: 60px;
+    padding: 8px 14px;
+  }
+
+  .nav-tabs {
+    position: fixed;
+    left: 50%;
+    bottom: 14px;
+    transform: translateX(-50%);
+    z-index: 60;
+    margin: 0;
+    padding: 6px;
+    background: rgba(255, 250, 244, 0.92);
+    border: 1px solid var(--line);
+    box-shadow: 0 14px 40px rgba(45, 25, 5, 0.22);
+    backdrop-filter: blur(18px);
+  }
+
+  .nav-tabs button {
+    flex-direction: column;
+    gap: 3px;
+    padding: 7px 16px;
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.01em;
+  }
+
+  .nav-tabs button.active {
+    background: var(--ink);
+    color: #fff8ef;
+  }
+
+  .nav-tabs button.active svg {
+    color: #ffb347;
+  }
+
+  .tab-spark {
+    position: absolute;
+    top: 7px;
+    right: 12px;
+  }
+
+  .tab-badge {
+    position: absolute;
+    top: 4px;
+    right: 8px;
+  }
+
+  .app-main {
+    padding: 16px 14px 104px;
+  }
+
+  .app-main.view-genie {
+    padding-top: 12px;
+  }
+
+  .toasts {
+    bottom: 92px;
+  }
+
+  .listening-pill {
+    bottom: 150px;
+  }
+}
