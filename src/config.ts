@@ -1,0 +1,39 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
+function loadDotEnv(file = '.env'): void {
+  const full = path.resolve(process.cwd(), file);
+  if (!fs.existsSync(full)) return;
+  for (const raw of fs.readFileSync(full, 'utf8').split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith('#')) continue;
+    const eq = line.indexOf('=');
+    if (eq === -1) continue;
+    const key = line.slice(0, eq).trim();
+    let value = line.slice(eq + 1).trim();
+    if (
+      (value.startsWith('"') && value.endsWith('"')) ||
+      (value.startsWith("'") && value.endsWith("'"))
+    ) {
+      value = value.slice(1, -1);
+    }
+    if (!(key in process.env)) process.env[key] = value;
+  }
+}
+
+loadDotEnv();
+
+export const config = {
+  port: Number(process.env.PORT ?? 8080),
+  publicBaseUrl: process.env.PUBLIC_BASE_URL ?? `http://localhost:${process.env.PORT ?? 8080}`,
+  authSecret: process.env.AUTH_SECRET ?? 'dev-only-change-me',
+  dbPath: process.env.DB_PATH ?? 'data/twiggy.db',
+  orderStageMs: Number(process.env.ORDER_STAGE_MS ?? 4000),
+  streamDelayMs: Number(process.env.STREAM_DELAY_MS ?? 8),
+  llm: {
+    baseUrl: process.env.LLM_BASE_URL ?? '',
+    apiKey: process.env.LLM_API_KEY ?? '',
+    model: process.env.LLM_MODEL ?? '',
+  },
+  isTest: process.env.NODE_ENV === 'test',
+};

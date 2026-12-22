@@ -1,0 +1,14 @@
+node_modules/
+dist/
+web/dist/
+_seed/
+*.zip
+
+# Local runtime state (the SQLite DB is rebuilt and seeded on first start)
+.env
+data/twiggy.db
+data/twiggy.db-*
+data/eval.db*
+
+*.log
+.DS_Store

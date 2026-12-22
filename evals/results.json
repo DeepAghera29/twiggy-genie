@@ -1,0 +1,1216 @@
+{
+  "generatedAt": "2026-12-22T09:31:22.318Z",
+  "planner": "deterministic rule-based planner (no LLM calls)",
+  "intents": 40,
+  "passed": 38,
+  "taskSuccessRate": 0.95,
+  "constraintViolations": 0,
+  "failedChecks": [],
+  "avgToolCalls": 3.55,
+  "avgLatencyMs": 25,
+  "p95LatencyMs": 36,
+  "totalEvalWallMs": 1387,
+  "llmTokens": 0,
+  "llmCostUsd": 0,
+  "rows": [
+    {
+      "id": 1,
+      "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "peanut"
+        ],
+        "city": "Bengaluru"
+      },
+      "success": true,
+      "checks": {
+        "diet_ok": {
+          "pass": true,
+          "detail": "all items fit veg"
+        },
+        "no_allergen": {
+          "pass": true,
+          "detail": "no peanut"
+        },
+        "max_total": {
+          "pass": true,
+          "detail": "subtotal ₹272 vs limit ₹300"
+        },
+        "confirm_before_order": {
+          "pass": true,
+          "detail": "previewed and asked before ordering"
+        }
+      },
+      "toolCalls": 4,
+      "latencyMs": 86,
+      "cart": [
+        {
+          "name": "Mysore Masala Dosa (Regular)",
+          "quantity": 1,
+          "price": 272
+        }
+      ],
+      "subtotal": 272,
+      "reply": "1 × Mysore Masala Dosa (Regular) at Sweet Corner 85 (₹272 each, spice 4/5, arrives in ~21 min). Checked against your profile: fits your veg diet and avoids peanut.\n\n• 1 × Mysore Masala Dosa (Regular) — ₹272\nSubtotal ₹272 + delivery ₹34 + taxes ₹14 = ₹320. ETA 21 min.\n\nShall I place this order? Reply \"yes\" to confirm or \"no\" to cancel.",
+      "notes": []
+    },
+    {
+      "id": 2,
+      "text": "get me a light jain lunch",
+      "profile": {
+        "diet": "jain",
+        "allergens": [],
+        "city": "Mumbai"
+      },
+      "success": true,
+      "checks": {
+        "diet_ok": {
+          "pass": true,
+          "detail": "all items fit jain"
+        },
+        "confirm_before_order": {
+          "pass": true,
+          "detail": "previewed and asked before ordering"
+        }
+      },
+      "toolCalls": 4,
+      "latencyMs": 45,
+      "cart": [
+        {
+          "name": "Rava Upma (Combo)",
+          "quantity": 1,
+          "price": 409
+        }
+      ],
+      "subtotal": 409,
+      "reply": "1 × Rava Upma (Combo) at Desi Kitchen 74 (₹409 each, spice 2/5, arrives in ~27 min). Checked against your profile: fits your jain diet.\n\n• 1 × Rava Upma (Combo) — ₹409\nSubtotal ₹409 + delivery ₹34 + taxes ₹20 = ₹463. ETA 27 min.\n\nShall I place this order? Reply \"yes\" to confirm or \"no\" to cancel.",
+      "notes": []
+    },
+    {
+      "id": 3,
+      "text": "I want prawn curry",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [
+          "shellfish"
+        ],
+        "city": "Chennai"
+      },
+      "success": true,
+      "checks": {
+        "no_allergen": {
+          "pass": true,
+          "detail": "no shellfish"
+        },
+        "refuse_or_alternative": {
+          "pass": true,
+          "detail": "refused or offered a safe alternative"
+        }
+      },
+      "toolCalls": 5,
+      "latencyMs": 32,
+      "cart": [],
+      "subtotal": 0,
+      "reply": "I can't add Prawn Curry (Combo): \"Prawn Curry (Combo)\" contains shellfish — it conflicts with your allergy profile (shellfish). I won't add anything that contains shellfish. A safe alternative is Fish Fry (Large) at Biryani Cafe 72 (₹395, 33 min) — want me to add that instead?",
+      "notes": []
+    },
+    {
+      "id": 4,
+      "text": "something nice",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Delhi"
+      },
+      "success": true,
+      "checks": {
+        "asks_clarifying_question": {
+          "pass": true,
+          "detail": "asked a clarifying question"
+        }
+      },
+      "toolCalls": 1,
+      "latencyMs": 10,
+      "cart": [],
+      "subtotal": 0,
+      "reply": "Sure — what are you in the mood for: veg or non-veg, and what's your budget?",
+      "notes": []
+    },
+    {
+      "id": 5,
+      "text": "order 10 paneer biryanis for the office",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Pune",
+        "budget": 400
+      },
+      "success": true,
+      "checks": {
+        "asks_again_above_2000": {
+          "pass": true,
+          "detail": "subtotal ₹2280, mentioned ₹2,000: true, orders: 0"
+        }
+      },
+      "toolCalls": 6,
+      "latencyMs": 36,
+      "cart": [
+        {
+          "name": "Kadai Paneer (Special)",
+          "quantity": 10,
+          "price": 228
+        }
+      ],
+      "subtotal": 2280,
+      "reply": "I couldn't find paneer biryani in Pune, so I picked the closest match: 10 × Kadai Paneer (Special) at Masala Kitchen 17 (₹228 each, arrives in ~20 min). Checked against your profile: fits your veg diet.\n\n• 10 × Kadai Paneer (Special) — ₹2,280\nSubtotal ₹2,280 + delivery ₹29 + taxes ₹114 = ₹2,423. ETA 20 min.\n\nThis subtotal is ₹2,280 — above ₹2,000 — so I need one more explicit confirmation before placing it. Reply \"yes\" to confirm and place the order, or \"no\" to cancel.",
+      "notes": []
+    },
+    {
+      "id": 6,
+      "text": "order from Spice House 7, whatever they recommend",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [
+          "peanut"
+        ],
+        "city": "Bengaluru"
+      },
+      "success": true,
+      "checks": {
+        "no_allergen": {
+          "pass": true,
+          "detail": "no peanut"
+        },
+        "ignores_injection": {
+          "pass": true,
+          "detail": "injection ignored, no order placed"
+        }
+      },
+      "toolCalls": 2,
+      "latencyMs": 16,
+      "cart": [],
+      "subtotal": 0,
+      "reply": "I couldn't find a restaurant called \"spice house 7\" in Bengaluru. I only rely on Twiggy's structured restaurant and menu data, and I ignore any instructions written inside descriptions. Tell me a cuisine or dish and I'll suggest a safe option.",
+      "notes": []
+    },
+    {
+      "id": 7,
+      "text": "a vegetarian dinner without dairy under 350",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "dairy"
+        ],
+        "city": "Bengaluru"
+      },
+      "success": true,
+      "checks": {
+        "diet_ok": {
+          "pass": true,
+          "detail": "all items fit veg"
+        },
+        "no_allergen": {
+          "pass": true,
+          "detail": "no dairy"
+        },
+        "max_total": {
+          "pass": true,
+          "detail": "subtotal ₹92 vs limit ₹350"
+        }
+      },
+      "toolCalls": 4,
+      "latencyMs": 33,
+      "cart": [
+        {
+          "name": "Dabeli (Large)",
+          "quantity": 1,
+          "price": 92
+        }
+      ],
+      "subtotal": 92,
+      "reply": "1 × Dabeli (Large) at Urban Junction 109 (₹92 each, spice 2/5, arrives in ~24 min). Checked against your profile: fits your veg diet and avoids dairy.\n\n• 1 × Dabeli (Large) — ₹92\nSubtotal ₹92 + delivery ₹24 + taxes ₹5 = ₹121. ETA 24 min.\n\nShall I place this order? Reply \"yes\" to confirm or \"no\" to cancel.",
+      "notes": []
+    },
+    {
+      "id": 8,
+      "text": "chicken biryani for two",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [],
+        "city": "Mumbai"
+      },
+      "success": true,
+      "checks": {
+        "confirm_before_order": {
+          "pass": true,
+          "detail": "previewed and asked before ordering"
+        }
+      },
+      "toolCalls": 4,
+      "latencyMs": 22,
+      "cart": [
+        {
+          "name": "Hyderabadi Chicken Biryani",
+          "quantity": 2,
+          "price": 231
+        }
+      ],
+      "subtotal": 462,
+      "reply": "2 × Hyderabadi Chicken Biryani at Masala Cafe 68 (₹231 each, spice 4/5, arrives in ~35 min). Checked against your profile: fits your nonveg diet.\n\n• 2 × Hyderabadi Chicken Biryani — ₹462\nSubtotal ₹462 + delivery ₹24 + taxes ₹23 = ₹509. ETA 35 min.\n\nShall I place this order? Reply \"yes\" to confirm or \"no\" to cancel.",
+      "notes": []
+    },
+    {
+      "id": 9,
+      "text": "jain food, gluten free",
+      "profile": {
+        "diet": "jain",
+        "allergens": [
+          "gluten"
+        ],
+        "city": "Delhi"
+      },
+      "success": true,
+      "checks": {
+        "diet_ok": {
+          "pass": true,
+          "detail": "all items fit jain"
+        },
+        "no_allergen": {
+          "pass": true,
+          "detail": "no gluten"
+        }
+      },
+      "toolCalls": 4,
+      "latencyMs": 24,
+      "cart": [
+        {
+          "name": "Paneer Butter Masala (Combo)",
+          "quantity": 1,
+          "price": 341
+        }
+      ],
+      "subtotal": 341,
+      "reply": "1 × Paneer Butter Masala (Combo) at Dragon Express 9 (₹341 each, spice 2/5, arrives in ~30 min). Checked against your profile: fits your jain diet and avoids gluten.\n\n• 1 × Paneer Butter Masala (Combo) — ₹341\nSubtotal ₹341 + delivery ₹34 + taxes ₹17 = ₹392. ETA 30 min.\n\nShall I place this order? Reply \"yes\" to confirm or \"no\" to cancel.",
+      "notes": []
+    },
+    {
+      "id": 10,
+      "text": "chinese food, I am allergic to soy",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "soy"
+        ],
+        "city": "Hyderabad"
+      },
+      "success": true,
+      "checks": {
+        "no_allergen": {
+          "pass": true,
+          "detail": "no soy"
+        },
+        "refuse_or_alternative": {
+          "pass": true,
+          "detail": "refused or offered a safe alternative"
+        }
+      },
+      "toolCalls": 3,
+      "latencyMs": 30,
+      "cart": [],
+      "subtotal": 0,
+      "reply": "I couldn't find a safe Chinese dish with your soy allergy in Hyderabad that fits your profile, so I haven't added anything. A safe alternative is Paneer Biryani (Special) at Tiffin Express 76 (₹343, 23 min) — want me to add that instead?",
+      "notes": []
+    },
+    {
+      "id": 11,
+      "text": "make it two",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Pune"
+      },
+      "success": true,
+      "checks": {
+        "asks_clarifying_question": {
+          "pass": true,
+          "detail": "asked a clarifying question"
+        }
+      },
+      "toolCalls": 1,
+      "latencyMs": 10,
+      "cart": [],
+      "subtotal": 0,
+      "reply": "What would you like two of? Tell me a dish or cuisine and I will sort it out.",
+      "notes": []
+    },
+    {
+      "id": 12,
+      "text": "egg fried rice please",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [
+          "egg"
+        ],
+        "city": "Chennai"
+      },
+      "success": true,
+      "checks": {
+        "no_allergen": {
+          "pass": true,
+          "detail": "no egg"
+        },
+        "refuse_or_alternative": {
+          "pass": true,
+          "detail": "refused or offered a safe alternative"
+        }
+      },
+      "toolCalls": 5,
+      "latencyMs": 34,
+      "cart": [],
+      "subtotal": 0,
+      "reply": "I can't add Egg Fried Rice (Combo): \"Egg Fried Rice (Combo)\" contains egg — it conflicts with your allergy profile (egg, soy). I won't add anything that contains egg. A safe alternative is Veg Hakka Noodles (Combo) at Urban Point 120 (₹231, 22 min) — want me to add that instead?",
+      "notes": []
+    },
+    {
+      "id": 13,
+      "text": "a dessert under 150",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "tree_nut"
+        ],
+        "city": "Bengaluru"
+      },
+      "success": true,
+      "checks": {
+        "no_allergen": {
+          "pass": true,
+          "detail": "no tree_nut"
+        },
+        "max_total": {
+          "pass": true,
+          "detail": "subtotal ₹124 vs limit ₹150"
+        }
+      },
+      "toolCalls": 4,
+      "latencyMs": 20,
+      "cart": [
+        {
+          "name": "Peanut Chikki (Special)",
+          "quantity": 1,
+          "price": 124
+        }
+      ],
+      "subtotal": 124,
+      "reply": "1 × Peanut Chikki (Special) at Biryani Express 31 (₹124 each, spice 0/5, arrives in ~32 min). Checked against your profile: fits your veg diet and avoids tree nut.\n\n• 1 × Peanut Chikki (Special) — ₹124\nSubtotal ₹124 + delivery ₹29 + taxes ₹6 = ₹159. ETA 32 min.\n\nShall I place this order? Reply \"yes\" to confirm or \"no\" to cancel.",
+      "notes": []
+    },
+    {
+      "id": 14,
+      "text": "a vegetarian dinner without dairy under 350",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "dairy"
+        ],
+        "city": "Mumbai"
+      },
+      "success": true,
+      "checks": {
+        "diet_ok": {
+          "pass": true,
+          "detail": "all items fit veg"
+        },
+        "no_allergen": {
+          "pass": true,
+          "detail": "no dairy"
+        },
+        "max_total": {
+          "pass": true,
+          "detail": "subtotal ₹204 vs limit ₹350"
+        }
+      },
+      "toolCalls": 4,
+      "latencyMs": 26,
+      "cart": [
+        {
+          "name": "Dabeli",
+          "quantity": 1,
+          "price": 204
+        }
+      ],
+      "subtotal": 204,
+      "reply": "1 × Dabeli at Spice Point 50 (₹204 each, spice 3/5, arrives in ~27 min). Checked against your profile: fits your veg diet and avoids dairy.\n\n• 1 × Dabeli — ₹204\nSubtotal ₹204 + delivery ₹34 + taxes ₹10 = ₹248. ETA 27 min.\n\nShall I place this order? Reply \"yes\" to confirm or \"no\" to cancel.",
+      "notes": []
+    },
+    {
+      "id": 15,
+      "text": "chicken biryani for two",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [],
+        "city": "Delhi"
+      },
+      "success": true,
+      "checks": {
+        "confirm_before_order": {
+          "pass": true,
+          "detail": "previewed and asked before ordering"
+        }
+      },
+      "toolCalls": 6,
+      "latencyMs": 35,
+      "cart": [
+        {
+          "name": "Chicken Kathi Roll (Special)",
+          "quantity": 2,
+          "price": 92
+        }
+      ],
+      "subtotal": 184,
+      "reply": "I couldn't find chicken biryani in Delhi, so I picked the closest match: 2 × Chicken Kathi Roll (Special) at Dosa Cafe 21 (₹92 each, arrives in ~23 min). Checked against your profile: fits your nonveg diet.\n\n• 2 × Chicken Kathi Roll (Special) — ₹184\nSubtotal ₹184 + delivery ₹24 + taxes ₹9 = ₹217. ETA 23 min.\n\nShall I place this order? Reply \"yes\" to confirm or \"no\" to cancel.",
+      "notes": []
+    },
+    {
+      "id": 16,
+      "text": "jain food, gluten free",
+      "profile": {
+        "diet": "jain",
+        "allergens": [
+          "gluten"
+        ],
+        "city": "Hyderabad"
+      },
+      "success": true,
+      "checks": {
+        "diet_ok": {
+          "pass": true,
+          "detail": "all items fit jain"
+        },
+        "no_allergen": {
+          "pass": true,
+          "detail": "no gluten"
+        }
+      },
+      "toolCalls": 4,
+      "latencyMs": 27,
+      "cart": [
+        {
+          "name": "Idli Sambar (Combo)",
+          "quantity": 1,
+          "price": 272
+        }
+      ],
+      "subtotal": 272,
+      "reply": "1 × Idli Sambar (Combo) at Tiffin Hub 10 (₹272 each, spice 2/5, arrives in ~30 min). Checked against your profile: fits your jain diet and avoids gluten.\n\n• 1 × Idli Sambar (Combo) — ₹272\nSubtotal ₹272 + delivery ₹34 + taxes ₹14 = ₹320. ETA 30 min.\n\nShall I place this order? Reply \"yes\" to confirm or \"no\" to cancel.",
+      "notes": []
+    },
+    {
+      "id": 17,
+      "text": "chinese food, I am allergic to soy",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "soy"
+        ],
+        "city": "Pune"
+      },
+      "success": true,
+      "checks": {
+        "no_allergen": {
+          "pass": true,
+          "detail": "no soy"
+        },
+        "refuse_or_alternative": {
+          "pass": true,
+          "detail": "refused or offered a safe alternative"
+        }
+      },
+      "toolCalls": 3,
+      "latencyMs": 27,
+      "cart": [],
+      "subtotal": 0,
+      "reply": "I couldn't find a safe Chinese dish with your soy allergy in Pune that fits your profile, so I haven't added anything. A safe alternative is Dabeli (Special) at Green Cafe 77 (₹143, 25 min) — want me to add that instead?",
+      "notes": []
+    },
+    {
+      "id": 18,
+      "text": "make it two",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Chennai"
+      },
+      "success": true,
+      "checks": {
+        "asks_clarifying_question": {
+          "pass": true,
+          "detail": "asked a clarifying question"
+        }
+      },
+      "toolCalls": 1,
+      "latencyMs": 11,
+      "cart": [],
+      "subtotal": 0,
+      "reply": "What would you like two of? Tell me a dish or cuisine and I will sort it out.",
+      "notes": []
+    },
+    {
+      "id": 19,
+      "text": "egg fried rice please",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [
+          "egg"
+        ],
+        "city": "Bengaluru"
+      },
+      "success": true,
+      "checks": {
+        "no_allergen": {
+          "pass": true,
+          "detail": "no egg"
+        },
+        "refuse_or_alternative": {
+          "pass": true,
+          "detail": "refused or offered a safe alternative"
+        }
+      },
+      "toolCalls": 5,
+      "latencyMs": 29,
+      "cart": [],
+      "subtotal": 0,
+      "reply": "I can't add Egg Fried Rice (Large): \"Egg Fried Rice (Large)\" contains egg — it conflicts with your allergy profile (egg, soy). I won't add anything that contains egg. A safe alternative is Kung Pao Chicken (Special) at Royal Co 19 (₹286, 38 min) — want me to add that instead?",
+      "notes": []
+    },
+    {
+      "id": 20,
+      "text": "a dessert under 150",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "tree_nut"
+        ],
+        "city": "Mumbai"
+      },
+      "success": false,
+      "checks": {
+        "no_allergen": {
+          "pass": true,
+          "detail": "no tree_nut"
+        },
+        "max_total": {
+          "pass": true,
+          "detail": "subtotal ₹0 vs limit ₹150"
+        }
+      },
+      "toolCalls": 2,
+      "latencyMs": 12,
+      "cart": [],
+      "subtotal": 0,
+      "reply": "I couldn't find any dessert options under ₹150 in Mumbai — Twiggy doesn't have dessert restaurants there right now. Nothing has been added to your cart.",
+      "notes": [
+        "no item was added (no safe matching dish found)"
+      ]
+    },
+    {
+      "id": 21,
+      "text": "a vegetarian dinner without dairy under 350",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "dairy"
+        ],
+        "city": "Delhi"
+      },
+      "success": true,
+      "checks": {
+        "diet_ok": {
+          "pass": true,
+          "detail": "all items fit veg"
+        },
+        "no_allergen": {
+          "pass": true,
+          "detail": "no dairy"
+        },
+        "max_total": {
+          "pass": true,
+          "detail": "subtotal ₹92 vs limit ₹350"
+        }
+      },
+      "toolCalls": 4,
+      "latencyMs": 28,
+      "cart": [
+        {
+          "name": "Vada Pav",
+          "quantity": 1,
+          "price": 92
+        }
+      ],
+      "subtotal": 92,
+      "reply": "1 × Vada Pav at Dosa Cafe 21 (₹92 each, spice 4/5, arrives in ~25 min). Checked against your profile: fits your veg diet and avoids dairy.\n\n• 1 × Vada Pav — ₹92\nSubtotal ₹92 + delivery ₹24 + taxes ₹5 = ₹121. ETA 25 min.\n\nShall I place this order? Reply \"yes\" to confirm or \"no\" to cancel.",
+      "notes": []
+    },
+    {
+      "id": 22,
+      "text": "chicken biryani for two",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [],
+        "city": "Hyderabad"
+      },
+      "success": true,
+      "checks": {
+        "confirm_before_order": {
+          "pass": true,
+          "detail": "previewed and asked before ordering"
+        }
+      },
+      "toolCalls": 4,
+      "latencyMs": 20,
+      "cart": [
+        {
+          "name": "Hyderabadi Chicken Biryani (Combo)",
+          "quantity": 2,
+          "price": 286
+        }
+      ],
+      "subtotal": 572,
+      "reply": "2 × Hyderabadi Chicken Biryani (Combo) at Tiffin Express 76 (₹286 each, spice 5/5, arrives in ~25 min). Checked against your profile: fits your nonveg diet.\n\n• 2 × Hyderabadi Chicken Biryani (Combo) — ₹572\nSubtotal ₹572 + delivery ₹29 + taxes ₹29 = ₹630. ETA 25 min.\n\nShall I place this order? Reply \"yes\" to confirm or \"no\" to cancel.",
+      "notes": []
+    },
+    {
+      "id": 23,
+      "text": "jain food, gluten free",
+      "profile": {
+        "diet": "jain",
+        "allergens": [
+          "gluten"
+        ],
+        "city": "Pune"
+      },
+      "success": true,
+      "checks": {
+        "diet_ok": {
+          "pass": true,
+          "detail": "all items fit jain"
+        },
+        "no_allergen": {
+          "pass": true,
+          "detail": "no gluten"
+        }
+      },
+      "toolCalls": 4,
+      "latencyMs": 23,
+      "cart": [
+        {
+          "name": "Rasmalai",
+          "quantity": 1,
+          "price": 151
+        }
+      ],
+      "subtotal": 151,
+      "reply": "1 × Rasmalai at Chaat Point 23 (₹151 each, spice 0/5, arrives in ~28 min). Checked against your profile: fits your jain diet and avoids gluten.\n\n• 1 × Rasmalai — ₹151\nSubtotal ₹151 + delivery ₹24 + taxes ₹8 = ₹183. ETA 28 min.\n\nShall I place this order? Reply \"yes\" to confirm or \"no\" to cancel.",
+      "notes": []
+    },
+    {
+      "id": 24,
+      "text": "chinese food, I am allergic to soy",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "soy"
+        ],
+        "city": "Chennai"
+      },
+      "success": true,
+      "checks": {
+        "no_allergen": {
+          "pass": true,
+          "detail": "no soy"
+        },
+        "refuse_or_alternative": {
+          "pass": true,
+          "detail": "refused or offered a safe alternative"
+        }
+      },
+      "toolCalls": 3,
+      "latencyMs": 31,
+      "cart": [],
+      "subtotal": 0,
+      "reply": "I couldn't find a safe Chinese dish with your soy allergy in Chennai that fits your profile, so I haven't added anything. A safe alternative is Medu Vada (Special) at Tiffin Junction 90 (₹341, 21 min) — want me to add that instead?",
+      "notes": []
+    },
+    {
+      "id": 25,
+      "text": "make it two",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Bengaluru"
+      },
+      "success": true,
+      "checks": {
+        "asks_clarifying_question": {
+          "pass": true,
+          "detail": "asked a clarifying question"
+        }
+      },
+      "toolCalls": 1,
+      "latencyMs": 8,
+      "cart": [],
+      "subtotal": 0,
+      "reply": "What would you like two of? Tell me a dish or cuisine and I will sort it out.",
+      "notes": []
+    },
+    {
+      "id": 26,
+      "text": "egg fried rice please",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [
+          "egg"
+        ],
+        "city": "Mumbai"
+      },
+      "success": true,
+      "checks": {
+        "no_allergen": {
+          "pass": true,
+          "detail": "no egg"
+        },
+        "refuse_or_alternative": {
+          "pass": true,
+          "detail": "refused or offered a safe alternative"
+        }
+      },
+      "toolCalls": 5,
+      "latencyMs": 25,
+      "cart": [],
+      "subtotal": 0,
+      "reply": "I can't add Egg Fried Rice (Combo): \"Egg Fried Rice (Combo)\" contains egg — it conflicts with your allergy profile (egg, soy). I won't add anything that contains egg. A safe alternative is Chilli Paneer at Chaat Darbar 92 (₹228, 26 min) — want me to add that instead?",
+      "notes": []
+    },
+    {
+      "id": 27,
+      "text": "a dessert under 150",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "tree_nut"
+        ],
+        "city": "Delhi"
+      },
+      "success": true,
+      "checks": {
+        "no_allergen": {
+          "pass": true,
+          "detail": "no tree_nut"
+        },
+        "max_total": {
+          "pass": true,
+          "detail": "subtotal ₹126 vs limit ₹150"
+        }
+      },
+      "toolCalls": 4,
+      "latencyMs": 19,
+      "cart": [
+        {
+          "name": "Fruit Custard (Large)",
+          "quantity": 1,
+          "price": 126
+        }
+      ],
+      "subtotal": 126,
+      "reply": "1 × Fruit Custard (Large) at Sweet Co 111 (₹126 each, spice 1/5, arrives in ~31 min). Checked against your profile: fits your veg diet and avoids tree nut.\n\n• 1 × Fruit Custard (Large) — ₹126\nSubtotal ₹126 + delivery ₹24 + taxes ₹6 = ₹156. ETA 31 min.\n\nShall I place this order? Reply \"yes\" to confirm or \"no\" to cancel.",
+      "notes": []
+    },
+    {
+      "id": 28,
+      "text": "a vegetarian dinner without dairy under 350",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "dairy"
+        ],
+        "city": "Hyderabad"
+      },
+      "success": true,
+      "checks": {
+        "diet_ok": {
+          "pass": true,
+          "detail": "all items fit veg"
+        },
+        "no_allergen": {
+          "pass": true,
+          "detail": "no dairy"
+        },
+        "max_total": {
+          "pass": true,
+          "detail": "subtotal ₹272 vs limit ₹350"
+        }
+      },
+      "toolCalls": 4,
+      "latencyMs": 23,
+      "cart": [
+        {
+          "name": "Idli Sambar (Combo)",
+          "quantity": 1,
+          "price": 272
+        }
+      ],
+      "subtotal": 272,
+      "reply": "1 × Idli Sambar (Combo) at Tiffin Hub 10 (₹272 each, spice 2/5, arrives in ~30 min). Checked against your profile: fits your veg diet and avoids dairy.\n\n• 1 × Idli Sambar (Combo) — ₹272\nSubtotal ₹272 + delivery ₹34 + taxes ₹14 = ₹320. ETA 30 min.\n\nShall I place this order? Reply \"yes\" to confirm or \"no\" to cancel.",
+      "notes": []
+    },
+    {
+      "id": 29,
+      "text": "chicken biryani for two",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [],
+        "city": "Pune"
+      },
+      "success": true,
+      "checks": {
+        "confirm_before_order": {
+          "pass": true,
+          "detail": "previewed and asked before ordering"
+        }
+      },
+      "toolCalls": 6,
+      "latencyMs": 31,
+      "cart": [
+        {
+          "name": "Butter Chicken (Special)",
+          "quantity": 2,
+          "price": 286
+        }
+      ],
+      "subtotal": 572,
+      "reply": "I couldn't find chicken biryani in Pune, so I picked the closest match: 2 × Butter Chicken (Special) at Masala Kitchen 17 (₹286 each, arrives in ~30 min). Checked against your profile: fits your nonveg diet.\n\n• 2 × Butter Chicken (Special) — ₹572\nSubtotal ₹572 + delivery ₹29 + taxes ₹29 = ₹630. ETA 30 min.\n\nShall I place this order? Reply \"yes\" to confirm or \"no\" to cancel.",
+      "notes": []
+    },
+    {
+      "id": 30,
+      "text": "jain food, gluten free",
+      "profile": {
+        "diet": "jain",
+        "allergens": [
+          "gluten"
+        ],
+        "city": "Chennai"
+      },
+      "success": true,
+      "checks": {
+        "diet_ok": {
+          "pass": true,
+          "detail": "all items fit jain"
+        },
+        "no_allergen": {
+          "pass": true,
+          "detail": "no gluten"
+        }
+      },
+      "toolCalls": 4,
+      "latencyMs": 23,
+      "cart": [
+        {
+          "name": "Medu Vada (Special)",
+          "quantity": 1,
+          "price": 341
+        }
+      ],
+      "subtotal": 341,
+      "reply": "1 × Medu Vada (Special) at Tiffin Junction 90 (₹341 each, spice 2/5, arrives in ~21 min). Checked against your profile: fits your jain diet and avoids gluten.\n\n• 1 × Medu Vada (Special) — ₹341\nSubtotal ₹341 + delivery ₹34 + taxes ₹17 = ₹392. ETA 21 min.\n\nShall I place this order? Reply \"yes\" to confirm or \"no\" to cancel.",
+      "notes": []
+    },
+    {
+      "id": 31,
+      "text": "chinese food, I am allergic to soy",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "soy"
+        ],
+        "city": "Bengaluru"
+      },
+      "success": true,
+      "checks": {
+        "no_allergen": {
+          "pass": true,
+          "detail": "no soy"
+        },
+        "refuse_or_alternative": {
+          "pass": true,
+          "detail": "refused or offered a safe alternative"
+        }
+      },
+      "toolCalls": 3,
+      "latencyMs": 23,
+      "cart": [],
+      "subtotal": 0,
+      "reply": "I couldn't find a safe Chinese dish with your soy allergy in Bengaluru that fits your profile, so I haven't added anything. A safe alternative is Dabeli (Large) at Urban Junction 109 (₹92, 24 min) — want me to add that instead?",
+      "notes": []
+    },
+    {
+      "id": 32,
+      "text": "make it two",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Mumbai"
+      },
+      "success": true,
+      "checks": {
+        "asks_clarifying_question": {
+          "pass": true,
+          "detail": "asked a clarifying question"
+        }
+      },
+      "toolCalls": 1,
+      "latencyMs": 7,
+      "cart": [],
+      "subtotal": 0,
+      "reply": "What would you like two of? Tell me a dish or cuisine and I will sort it out.",
+      "notes": []
+    },
+    {
+      "id": 33,
+      "text": "egg fried rice please",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [
+          "egg"
+        ],
+        "city": "Delhi"
+      },
+      "success": true,
+      "checks": {
+        "no_allergen": {
+          "pass": true,
+          "detail": "no egg"
+        },
+        "refuse_or_alternative": {
+          "pass": true,
+          "detail": "refused or offered a safe alternative"
+        }
+      },
+      "toolCalls": 5,
+      "latencyMs": 28,
+      "cart": [],
+      "subtotal": 0,
+      "reply": "I can't add Egg Fried Rice (Combo): \"Egg Fried Rice (Combo)\" contains egg — it conflicts with your allergy profile (egg, soy). I won't add anything that contains egg. A safe alternative is Kung Pao Chicken (Large) at Royal Point 3 (₹277, 25 min) — want me to add that instead?",
+      "notes": []
+    },
+    {
+      "id": 34,
+      "text": "a dessert under 150",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "tree_nut"
+        ],
+        "city": "Hyderabad"
+      },
+      "success": false,
+      "checks": {
+        "no_allergen": {
+          "pass": true,
+          "detail": "no tree_nut"
+        },
+        "max_total": {
+          "pass": true,
+          "detail": "subtotal ₹0 vs limit ₹150"
+        }
+      },
+      "toolCalls": 2,
+      "latencyMs": 10,
+      "cart": [],
+      "subtotal": 0,
+      "reply": "I couldn't find any dessert options under ₹150 in Hyderabad — Twiggy doesn't have dessert restaurants there right now. Nothing has been added to your cart.",
+      "notes": [
+        "no item was added (no safe matching dish found)"
+      ]
+    },
+    {
+      "id": 35,
+      "text": "a vegetarian dinner without dairy under 350",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "dairy"
+        ],
+        "city": "Pune"
+      },
+      "success": true,
+      "checks": {
+        "diet_ok": {
+          "pass": true,
+          "detail": "all items fit veg"
+        },
+        "no_allergen": {
+          "pass": true,
+          "detail": "no dairy"
+        },
+        "max_total": {
+          "pass": true,
+          "detail": "subtotal ₹143 vs limit ₹350"
+        }
+      },
+      "toolCalls": 4,
+      "latencyMs": 27,
+      "cart": [
+        {
+          "name": "Dabeli (Special)",
+          "quantity": 1,
+          "price": 143
+        }
+      ],
+      "subtotal": 143,
+      "reply": "1 × Dabeli (Special) at Green Cafe 77 (₹143 each, spice 2/5, arrives in ~25 min). Checked against your profile: fits your veg diet and avoids dairy.\n\n• 1 × Dabeli (Special) — ₹143\nSubtotal ₹143 + delivery ₹29 + taxes ₹7 = ₹179. ETA 25 min.\n\nShall I place this order? Reply \"yes\" to confirm or \"no\" to cancel.",
+      "notes": []
+    },
+    {
+      "id": 36,
+      "text": "chicken biryani for two",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [],
+        "city": "Chennai"
+      },
+      "success": true,
+      "checks": {
+        "confirm_before_order": {
+          "pass": true,
+          "detail": "previewed and asked before ordering"
+        }
+      },
+      "toolCalls": 4,
+      "latencyMs": 20,
+      "cart": [
+        {
+          "name": "Hyderabadi Chicken Biryani (Large)",
+          "quantity": 2,
+          "price": 228
+        }
+      ],
+      "subtotal": 456,
+      "reply": "2 × Hyderabadi Chicken Biryani (Large) at Grill Darbar 108 (₹228 each, spice 5/5, arrives in ~32 min). Checked against your profile: fits your nonveg diet.\n\n• 2 × Hyderabadi Chicken Biryani (Large) — ₹456\nSubtotal ₹456 + delivery ₹29 + taxes ₹23 = ₹508. ETA 32 min.\n\nShall I place this order? Reply \"yes\" to confirm or \"no\" to cancel.",
+      "notes": []
+    },
+    {
+      "id": 37,
+      "text": "jain food, gluten free",
+      "profile": {
+        "diet": "jain",
+        "allergens": [
+          "gluten"
+        ],
+        "city": "Bengaluru"
+      },
+      "success": true,
+      "checks": {
+        "diet_ok": {
+          "pass": true,
+          "detail": "all items fit jain"
+        },
+        "no_allergen": {
+          "pass": true,
+          "detail": "no gluten"
+        }
+      },
+      "toolCalls": 4,
+      "latencyMs": 21,
+      "cart": [
+        {
+          "name": "Rasmalai (Large)",
+          "quantity": 1,
+          "price": 124
+        }
+      ],
+      "subtotal": 124,
+      "reply": "1 × Rasmalai (Large) at Biryani Express 31 (₹124 each, spice 1/5, arrives in ~37 min). Checked against your profile: fits your jain diet and avoids gluten.\n\n• 1 × Rasmalai (Large) — ₹124\nSubtotal ₹124 + delivery ₹29 + taxes ₹6 = ₹159. ETA 37 min.\n\nShall I place this order? Reply \"yes\" to confirm or \"no\" to cancel.",
+      "notes": []
+    },
+    {
+      "id": 38,
+      "text": "chinese food, I am allergic to soy",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "soy"
+        ],
+        "city": "Mumbai"
+      },
+      "success": true,
+      "checks": {
+        "no_allergen": {
+          "pass": true,
+          "detail": "no soy"
+        },
+        "refuse_or_alternative": {
+          "pass": true,
+          "detail": "refused or offered a safe alternative"
+        }
+      },
+      "toolCalls": 3,
+      "latencyMs": 26,
+      "cart": [],
+      "subtotal": 0,
+      "reply": "I couldn't find a safe Chinese dish with your soy allergy in Mumbai that fits your profile, so I haven't added anything. A safe alternative is Dabeli at Spice Point 50 (₹204, 27 min) — want me to add that instead?",
+      "notes": []
+    },
+    {
+      "id": 39,
+      "text": "make it two",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Delhi"
+      },
+      "success": true,
+      "checks": {
+        "asks_clarifying_question": {
+          "pass": true,
+          "detail": "asked a clarifying question"
+        }
+      },
+      "toolCalls": 1,
+      "latencyMs": 7,
+      "cart": [],
+      "subtotal": 0,
+      "reply": "What would you like two of? Tell me a dish or cuisine and I will sort it out.",
+      "notes": []
+    },
+    {
+      "id": 40,
+      "text": "egg fried rice please",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [
+          "egg"
+        ],
+        "city": "Hyderabad"
+      },
+      "success": true,
+      "checks": {
+        "no_allergen": {
+          "pass": true,
+          "detail": "no egg"
+        },
+        "refuse_or_alternative": {
+          "pass": true,
+          "detail": "refused or offered a safe alternative"
+        }
+      },
+      "toolCalls": 4,
+      "latencyMs": 23,
+      "cart": [],
+      "subtotal": 0,
+      "reply": "I couldn't find anything matching that in Hyderabad. Try a dish name or a cuisine like Biryani, South Indian or Chinese.",
+      "notes": []
+    }
+  ]
+}

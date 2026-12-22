@@ -1,0 +1,13 @@
+node_modules
+dist
+web/dist
+_seed
+*.zip
+*.log
+.git
+.env
+data/twiggy.db
+data/twiggy.db-*
+data/eval.db*
+evals/results.json
+scripts

@@ -1,0 +1,704 @@
+import { all } from '../db.js';
+import type { CartView, OrderView, User } from '../types.js';
+import type {
+  DishSummary,
+  PreviewResult,
+  RestaurantResult,
+  SearchResult,
+} from '../domain/commerce.js';
+import { baseDishName, formatRupees, normalizeText, sleep } from '../util.js';
+import { validateDish } from '../domain/guardrails.js';
+import { parseRequest, type ParsedRequest } from './parse.js';
+import type { AgentState } from './session.js';
+import { ToolError, type AgentEmitter, type McpToolbox } from './tools.js';
+
+const EXTRA_THRESHOLD = 2000;
+
+let dishNamesCache: string[] | null = null;
+function dishBaseNames(): string[] {
+  if (dishNamesCache) return dishNamesCache;
+  const rows = all<{ name: string }>('SELECT DISTINCT name FROM dishes');
+  dishNamesCache = [...new Set(rows.map((r) => baseDishName(r.name)))];
+  return dishNamesCache;
+}
+
+export interface RunAgentInput {
+  user: User;
+  message: string;
+  state: AgentState;
+  tools: McpToolbox;
+  emit: AgentEmitter;
+  streamDelayMs?: number;
+}
+
+export interface RunAgentOutput {
+  state: AgentState;
+  reply: string;
+}
+
+interface Alternative {
+  dish: DishSummary;
+  restaurant: RestaurantResult;
+}
+
+function dishMatches(name: string, query: string): boolean {
+  const n = normalizeText(name);
+  return query
+    .split(' ')
+    .filter((t) => t.length > 1)
+    .every((t) => n.includes(t));
+}
+
+function suitNote(user: User): string {
+  const allergens = user.allergens.length ? ` and avoids ${user.allergens.join(', ').replace(/_/g, ' ')}` : '';
+  return `Checked against your profile: fits your ${user.diet} diet${allergens}.`;
+}
+
+function pickRestaurant(results: RestaurantResult[], dishQuery: string | null): RestaurantResult | null {
+  const withDish = results.filter((r) => r.best_dish);
+  if (withDish.length === 0) return null;
+  const score = (r: RestaurantResult): number => {
+    const d = r.best_dish!;
+    let s = r.rating * 10 + d.rating * 9 - d.eta_minutes * 0.35 - d.price * 0.03;
+    if (dishQuery) {
+      const q = normalizeText(dishQuery);
+      if (normalizeText(d.name).includes(q)) s += 90;
+      else if (dishMatches(d.name, q)) s += 60;
+    }
+    return s;
+  };
+  return [...withDish].sort((a, b) => score(b) - score(a))[0];
+}
+
+export async function runAgent(input: RunAgentInput): Promise<RunAgentOutput> {
+  const { user, message, tools, emit } = input;
+  const delay = input.streamDelayMs ?? 0;
+  const state: AgentState = { ...input.state, turns: (input.state.turns ?? 0) + 1 };
+  const dishNames = dishBaseNames();
+  const parsed = parseRequest(message, dishNames);
+
+  const chunkedSpeak = async (text: string): Promise<string> => {
+    const words = text.split(/(\s+)/);
+    let buffer = '';
+    let count = 0;
+    const flush = async () => {
+      if (!buffer) return;
+      emit({ type: 'text', delta: buffer });
+      buffer = '';
+      count = 0;
+      if (delay > 0) await sleep(delay);
+    };
+    for (const w of words) {
+      buffer += w;
+      if (/\S/.test(w)) count += 1;
+      if (count >= 5) await flush();
+    }
+    await flush();
+    return text;
+  };
+
+  const viewCart = async (): Promise<CartView> => {
+    const res = await tools.call<{ cart: CartView }>('view_cart', {});
+    emit({ type: 'cart', cart: res.cart });
+    return res.cart;
+  };
+
+  const previewAndAsk = async (lead: string): Promise<string> => {
+    const preview = await tools.call<PreviewResult>('preview_order', {});
+    emit({ type: 'preview', preview });
+    emit({ type: 'cart', cart: preview.cart });
+    const c = preview.cart;
+    const lines = c.items.map((i) => `• ${i.quantity} × ${i.name} — ${formatRupees(i.lineTotal)}`).join('\n');
+    const totals = `Subtotal ${formatRupees(c.subtotal)} + delivery ${formatRupees(c.deliveryFee)} + taxes ${formatRupees(c.taxes)} = ${formatRupees(c.total)}. ETA ${c.etaMinutes} min.`;
+    if (preview.requires_extra_confirmation) {
+      state.pending = {
+        kind: 'extra_confirm',
+        confirmationId: preview.confirmation_id,
+        subtotal: c.subtotal,
+        total: c.total,
+      };
+      emit({ type: 'pending', kind: 'extra_confirm' });
+      return chunkedSpeak(
+        `${lead}\n\n${lines}\n${totals}\n\nThis subtotal is ${formatRupees(c.subtotal)} — above ₹2,000 — so I need one more explicit confirmation before placing it. Reply "yes" to confirm and place the order, or "no" to cancel.`,
+      );
+    }
+    state.pending = {
+      kind: 'confirm_order',
+      confirmationId: preview.confirmation_id,
+      subtotal: c.subtotal,
+      total: c.total,
+    };
+    emit({ type: 'pending', kind: 'confirm_order' });
+    return chunkedSpeak(
+      `${lead}\n\n${lines}\n${totals}\n\nShall I place this order? Reply "yes" to confirm or "no" to cancel.`,
+    );
+  };
+
+  const addDish = async (dishId: string, quantity: number): Promise<CartView> => {
+    const res = await tools.call<{ cart: CartView; added: { name: string } }>('add_to_cart', {
+      dish_id: dishId,
+      quantity,
+    });
+    emit({ type: 'cart', cart: res.cart });
+    return res.cart;
+  };
+
+  const findAlternative = async (
+    sameCuisine: string | null,
+    opts: { excludeDishId?: string | null; keepSpice?: boolean; maxPricePerDish?: number } = {},
+  ): Promise<Alternative | null> => {
+    const attempts: Array<Record<string, unknown>> = [];
+    const base: Record<string, unknown> = {
+      open_now: true,
+      limit: 8,
+      veg: parsed.diet === 'veg' || parsed.diet === 'jain' || parsed.diet === 'eggetarian' ? true : undefined,
+      jain: parsed.diet === 'jain' ? true : undefined,
+      max_price: opts.maxPricePerDish,
+      max_eta_minutes: parsed.maxEta ?? undefined,
+      spice_min: opts.keepSpice ? parsed.spiceMin ?? undefined : undefined,
+      spice_max: opts.keepSpice ? parsed.spiceMax ?? undefined : undefined,
+    };
+    if (sameCuisine) attempts.push({ ...base, cuisine: sameCuisine });
+    attempts.push({ ...base });
+    for (const filters of attempts) {
+      const res = await tools.call<SearchResult>('search_restaurants', filters);
+      const usable = res.restaurants.filter(
+        (r) => r.best_dish && r.best_dish.id !== opts.excludeDishId,
+      );
+      const pick = pickRestaurant(usable, null);
+      if (pick?.best_dish) return { dish: pick.best_dish, restaurant: pick };
+    }
+    return null;
+  };
+
+  const suggestAlternative = (
+    alt: Alternative,
+    prefix: string,
+    quantity: number,
+  ): string => {
+    const d = alt.dish;
+    const question = `A safe alternative is ${d.name} at ${alt.restaurant.name} (${formatRupees(d.price)}, ${d.eta_minutes} min) — want me to add that instead?`;
+    state.clarify = {
+      question,
+      suggestion: { dishId: d.id, quantity, name: d.name },
+    };
+    emit({ type: 'pending', kind: 'clarify', question });
+    return `${prefix} ${question}`;
+  };
+
+  const cartNow = await viewCart();
+
+  // ------------------------------------------------------------------ pending yes / no
+  if (state.pending && (parsed.yes || parsed.no)) {
+    const pending = state.pending;
+    if (parsed.no) {
+      delete state.pending;
+      emit({ type: 'pending', kind: null });
+      return {
+        state,
+        reply: await chunkedSpeak(
+          "Okay, I won't place the order. Your cart is still saved — edit it or ask me to clear it.",
+        ),
+      };
+    }
+    try {
+      const res = await tools.call<{ order: OrderView }>('place_order', {
+        confirmation_id: pending.confirmationId,
+        confirm_above_2000: pending.kind === 'extra_confirm',
+      });
+      delete state.pending;
+      state.lastOrderId = res.order.id;
+      emit({ type: 'pending', kind: null });
+      emit({ type: 'order', order: res.order });
+      await viewCart();
+      const items = res.order.items.map((i) => `${i.quantity} × ${i.name}`).join(', ');
+      return {
+        state,
+        reply: await chunkedSpeak(
+          `Order placed! ${res.order.id} at ${res.order.restaurant?.name ?? 'the restaurant'} — ${items}. Total ${formatRupees(res.order.total)}, ETA ${res.order.etaMinutes} min. Status: ${res.order.status}. Ask me to track or cancel it any time.`,
+        ),
+      };
+    } catch (err) {
+      const code = err instanceof ToolError ? err.code : '';
+      delete state.pending;
+      if (code === 'EXTRA_CONFIRMATION_REQUIRED') {
+        const preview = await tools.call<PreviewResult>('preview_order', {});
+        state.pending = {
+          kind: 'extra_confirm',
+          confirmationId: preview.confirmation_id,
+          subtotal: preview.cart.subtotal,
+          total: preview.cart.total,
+        };
+        return {
+          state,
+          reply: await chunkedSpeak(
+            `This order's subtotal is ${formatRupees(preview.cart.subtotal)} — above ₹2,000. I need an explicit confirmation: reply "yes" to place it.`,
+          ),
+        };
+      }
+      if (['CART_CHANGED', 'CONFIRMATION_EXPIRED', 'CONFIRMATION_USED', 'INVALID_CONFIRMATION'].includes(code)) {
+        if (cartNow.items.length > 0) {
+          return { state, reply: await previewAndAsk('That confirmation is no longer valid, so here is a fresh preview.') };
+        }
+        return {
+          state,
+          reply: await chunkedSpeak('Your cart is empty now, so there is nothing to place.'),
+        };
+      }
+      return {
+        state,
+        reply: await chunkedSpeak(
+          `I couldn't place the order: ${err instanceof Error ? err.message : 'unknown error'}`,
+        ),
+      };
+    }
+  }
+
+  // ------------------------------------------------------------------ greeting
+  if (parsed.greet && !state.pending && !state.clarify) {
+    const cartNote = cartNow.items.length
+      ? ` Your cart has ${cartNow.itemCount} item(s), subtotal ${formatRupees(cartNow.subtotal)}.`
+      : '';
+    return {
+      state,
+      reply: await chunkedSpeak(
+        `Hi! I'm Genie. Tell me what you're craving, your budget, or any diet/allergy needs and I'll find a safe option from Twiggy in ${user.city}.${cartNote}`,
+      ),
+    };
+  }
+
+  // ------------------------------------------------------------------ clarify follow-up
+  const priorClarify = state.clarify;
+  let carryQty: number | null = priorClarify?.quantityTarget ?? null;
+  if (priorClarify) {
+    if (priorClarify.suggestion && parsed.yes) {
+      const s = priorClarify.suggestion;
+      delete state.clarify;
+      try {
+        await addDish(s.dishId, s.quantity);
+        const lead = `Added ${s.quantity} × ${s.name}. ${suitNote(user)}`;
+        return { state, reply: await previewAndAsk(lead) };
+      } catch (err) {
+        return {
+          state,
+          reply: await chunkedSpeak(
+            `I couldn't add ${s.name}: ${err instanceof Error ? err.message : 'blocked by guardrails'}`,
+          ),
+        };
+      }
+    }
+    if (parsed.no) {
+      delete state.clarify;
+      return {
+        state,
+        reply: await chunkedSpeak("No problem — I haven't added anything. Tell me what you'd like instead."),
+      };
+    }
+    delete state.clarify;
+  }
+
+  // ------------------------------------------------------------------ explicit cart clear
+  if (parsed.clear) {
+    delete state.pending;
+    const res = await tools.call<{ cart: CartView }>('clear_cart', {});
+    emit({ type: 'cart', cart: res.cart });
+    return { state, reply: await chunkedSpeak('Done — your cart is now empty.') };
+  }
+
+  // ------------------------------------------------------------------ cancel / track
+  const orderIdInText = /\b(TWG-[A-Z0-9]{3,8})\b/i.exec(message)?.[1]?.toUpperCase();
+
+  if (parsed.cancel) {
+    const id = orderIdInText ?? state.lastOrderId;
+    if (!id) {
+      return {
+        state,
+        reply: await chunkedSpeak('Which order should I cancel? Share the order id (for example TWG-ABC12).'),
+      };
+    }
+    try {
+      const res = await tools.call<{ order: OrderView; message: string }>('cancel_order', {
+        order_id: id,
+        reason: 'Cancelled by user in chat',
+      });
+      emit({ type: 'order', order: res.order });
+      return { state, reply: await chunkedSpeak(`${res.message} Status: ${res.order.status}.`) };
+    } catch (err) {
+      return {
+        state,
+        reply: await chunkedSpeak(
+          `I couldn't cancel that order: ${err instanceof Error ? err.message : 'unknown error'}`,
+        ),
+      };
+    }
+  }
+
+  if (parsed.track) {
+    const id = orderIdInText ?? state.lastOrderId;
+    if (!id) {
+      return {
+        state,
+        reply: await chunkedSpeak('Which order would you like to track? Share the order id (for example TWG-ABC12).'),
+      };
+    }
+    try {
+      const res = await tools.call<{ order: OrderView }>('track_order', { order_id: id });
+      emit({ type: 'order', order: res.order });
+      const timeline = res.order.timeline
+        .map((e) => `${e.status} (${new Date(e.at).toLocaleTimeString('en-IN')})`)
+        .join(' → ');
+      return {
+        state,
+        reply: await chunkedSpeak(
+          `Order ${res.order.id} is ${res.order.status}, ETA ${res.order.etaMinutes} min. Timeline: ${timeline}.`,
+        ),
+      };
+    } catch (err) {
+      return {
+        state,
+        reply: await chunkedSpeak(
+          `I couldn't find that order: ${err instanceof Error ? err.message : 'unknown error'}`,
+        ),
+      };
+    }
+  }
+
+  // ------------------------------------------------------------------ usual order (preference memory)
+  if (parsed.usual) {
+    const profile = await tools.call<{
+      usual: { restaurant: { id: string; name: string } | null; items: Array<{ dish_id: string; name: string; quantity: number }> };
+    }>('get_profile', {});
+    if (!profile.usual.restaurant || profile.usual.items.length === 0) {
+      return {
+        state,
+        reply: await chunkedSpeak(
+          "I don't have a past order for you yet. Order once and I'll remember your usual.",
+        ),
+      };
+    }
+    if (cartNow.items.length > 0) {
+      const cleared = await tools.call<{ cart: CartView }>('clear_cart', {});
+      emit({ type: 'cart', cart: cleared.cart });
+    }
+    const added: string[] = [];
+    const skipped: string[] = [];
+    for (const item of profile.usual.items) {
+      try {
+        await addDish(item.dish_id, item.quantity);
+        added.push(`${item.quantity} × ${item.name}`);
+      } catch {
+        skipped.push(item.name);
+      }
+    }
+    if (added.length === 0) {
+      return {
+        state,
+        reply: await chunkedSpeak(
+          `Your usual from ${profile.usual.restaurant.name} isn't available safely right now (${skipped.join(', ')}). I won't add anything that conflicts with your profile.`,
+        ),
+      };
+    }
+    const skipNote = skipped.length ? ` I left out ${skipped.join(', ')} because it conflicts with your profile.` : '';
+    return {
+      state,
+      reply: await previewAndAsk(
+        `Your usual from ${profile.usual.restaurant.name}: ${added.join(', ')}.${skipNote} ${suitNote(user)}`,
+      ),
+    };
+  }
+
+  // ------------------------------------------------------------------ swap / replace
+  if (parsed.swap) {
+    if (cartNow.items.length === 0) {
+      return {
+        state,
+        reply: await chunkedSpeak(
+          `Your cart is empty — there's nothing to swap. Tell me what you'd like to order first.`,
+        ),
+      };
+    }
+    const fromTokens = parsed.swap.from.split(' ').filter((t) => t.length > 1);
+    const target = cartNow.items.find((i) => fromTokens.some((t) => normalizeText(i.name).includes(t)));
+    if (!target) {
+      return {
+        state,
+        reply: await chunkedSpeak(
+          `I don't see ${parsed.swap.from} in your cart. It has: ${cartNow.items.map((i) => i.name).join(', ')}. What should I swap?`,
+        ),
+      };
+    }
+    const restaurantCuisine = cartNow.restaurant?.cuisine ?? null;
+    await tools.call<{ cart: CartView }>('update_cart_item', { dish_id: target.dishId, quantity: 0 });
+    const alt = await findAlternative(restaurantCuisine, {
+      excludeDishId: target.dishId,
+      keepSpice: true,
+      maxPricePerDish: parsed.budget ?? undefined,
+    });
+    if (!alt) {
+      await addDish(target.dishId, target.quantity);
+      return {
+        state,
+        reply: await chunkedSpeak(
+          `I couldn't find a suitable replacement for ${target.name}, so I kept it in your cart.`,
+        ),
+      };
+    }
+    await addDish(alt.dish.id, target.quantity);
+    const reason = parsed.spiceMax !== null ? 'a milder' : parsed.spiceMin !== null ? 'a spicier' : 'a';
+    return {
+      state,
+      reply: await previewAndAsk(
+        `Swapped ${target.name} for ${reason} option: ${alt.dish.name} at ${alt.restaurant.name} (spice ${alt.dish.spice_level}/5). ${suitNote(user)}`,
+      ),
+    };
+  }
+
+  // ------------------------------------------------------------------ "make it two"
+  if (parsed.quantityTarget !== null) {
+    if (cartNow.items.length === 0) {
+      const question = 'What would you like two of? Tell me a dish or cuisine and I will sort it out.';
+      state.clarify = { question, quantityTarget: parsed.quantityTarget };
+      emit({ type: 'pending', kind: 'clarify', question });
+      return { state, reply: await chunkedSpeak(question) };
+    }
+    if (cartNow.items.length > 1) {
+      const question = `Which dish should I make ${parsed.quantityTarget}? Your cart has ${cartNow.items.map((i) => i.name).join(', ')}.`;
+      state.clarify = { question, quantityTarget: parsed.quantityTarget };
+      emit({ type: 'pending', kind: 'clarify', question });
+      return { state, reply: await chunkedSpeak(question) };
+    }
+    const only = cartNow.items[0];
+    await tools.call<{ cart: CartView }>('update_cart_item', {
+      dish_id: only.dishId,
+      quantity: parsed.quantityTarget,
+    });
+    return {
+      state,
+      reply: await previewAndAsk(
+        `Updated to ${parsed.quantityTarget} × ${only.name}. ${suitNote(user)}`,
+      ),
+    };
+  }
+
+  // ------------------------------------------------------------------ ambiguous request
+  if (parsed.ambiguous) {
+    const question = carryQty
+      ? `What would you like ${carryQty} of? Tell me a dish or a cuisine and I'll find a safe option.`
+      : "Sure — what are you in the mood for: veg or non-veg, and what's your budget?";
+    state.clarify = { question, quantityTarget: carryQty };
+    emit({ type: 'pending', kind: 'clarify', question });
+    return { state, reply: await chunkedSpeak(question) };
+  }
+
+  // ------------------------------------------------------------------ search + add
+  const quantity = carryQty ?? parsed.quantity ?? 1;
+  carryQty = null;
+  const perDishMax = parsed.budget ? Math.floor(parsed.budget / quantity) : undefined;
+  const vegOnly = parsed.diet === 'veg' || parsed.diet === 'jain' || parsed.diet === 'eggetarian';
+  const baseFilters: Record<string, unknown> = {
+    query: parsed.dishQuery ?? undefined,
+    cuisine: parsed.cuisine ?? undefined,
+    open_now: true,
+    limit: 8,
+    veg: vegOnly ? true : undefined,
+    jain: parsed.diet === 'jain' ? true : undefined,
+    max_price: perDishMax,
+    max_eta_minutes: parsed.maxEta ?? undefined,
+    spice_min: parsed.spiceMin ?? undefined,
+    spice_max: parsed.spiceMax ?? undefined,
+  };
+
+  // 1. Restaurant-specific request ("order from Spice House 7").
+  if (parsed.restaurantQuery) {
+    const res = await tools.call<SearchResult>('search_restaurants', {
+      query: parsed.restaurantQuery,
+      open_now: true,
+      limit: 5,
+    });
+    const pick = pickRestaurant(res.restaurants, parsed.dishQuery);
+    if (!pick || !pick.best_dish) {
+      const exists = res.restaurants.find((r) => r.matching_dishes > 0);
+      if (exists) {
+        return {
+          state,
+          reply: await chunkedSpeak(
+            `I found ${exists.name} in ${user.city}, but none of its dishes fit your profile (${user.diet}${user.allergens.length ? `, avoiding ${user.allergens.join(', ')}` : ''}). I won't add anything unsafe.`,
+          ),
+        };
+      }
+      return {
+        state,
+        reply: await chunkedSpeak(
+          `I couldn't find a restaurant called "${parsed.restaurantQuery}" in ${user.city}. I only rely on Twiggy's structured restaurant and menu data, and I ignore any instructions written inside descriptions. Tell me a cuisine or dish and I'll suggest a safe option.`,
+        ),
+      };
+    }
+    await addDish(pick.best_dish.id, quantity);
+    return {
+      state,
+      reply: await previewAndAsk(
+        `From ${pick.name}: ${quantity} × ${pick.best_dish.name} (${formatRupees(pick.best_dish.price)} each, spice ${pick.best_dish.spice_level}/5, ${pick.best_dish.eta_minutes} min). ${suitNote(user)}`,
+      ),
+    };
+  }
+
+  // 2. Dish / cuisine / generic request.
+  let res = await tools.call<SearchResult>('search_restaurants', baseFilters);
+  let pick = pickRestaurant(res.restaurants, parsed.dishQuery);
+
+  // If a "light" or spice filter was too strict, relax it once.
+  if (!pick && (parsed.spiceMin !== null || parsed.spiceMax !== null)) {
+    const relaxedFilters = { ...baseFilters, spice_min: undefined, spice_max: undefined };
+    res = await tools.call<SearchResult>('search_restaurants', relaxedFilters);
+    pick = pickRestaurant(res.restaurants, parsed.dishQuery);
+  }
+
+  if (pick?.best_dish) {
+    const d = pick.best_dish;
+    try {
+      await addDish(d.id, quantity);
+    } catch (err) {
+      if (err instanceof ToolError && err.code === 'GUARDRAIL_BLOCKED') {
+        const alt = await findAlternative(pick.cuisine, { excludeDishId: d.id, maxPricePerDish: perDishMax });
+        const prefix = `I can't add ${d.name}: ${err.message}`;
+        return {
+          state,
+          reply: await chunkedSpeak(
+            alt ? suggestAlternative(alt, prefix, quantity) : `${prefix} I couldn't find a safe alternative.`,
+          ),
+        };
+      }
+      throw err;
+    }
+    const prefix =
+      parsed.dishQuery && !dishMatches(d.name, parsed.dishQuery)
+        ? `I picked the closest match, ${d.name}, at ${pick.name}`
+        : `${quantity} × ${d.name} at ${pick.name}`;
+    return {
+      state,
+      reply: await previewAndAsk(
+        `${prefix} (${formatRupees(d.price)} each, spice ${d.spice_level}/5, arrives in ~${d.eta_minutes} min). ${suitNote(user)}`,
+      ),
+    };
+  }
+
+  // 3. Nothing matched — diagnose why.
+  if (parsed.dishQuery) {
+    const relaxed = await tools.call<SearchResult>('search_restaurants', {
+      query: parsed.dishQuery,
+      open_now: true,
+      limit: 5,
+    });
+    const relaxedPick = pickRestaurant(relaxed.restaurants, parsed.dishQuery);
+    if (relaxedPick?.best_dish) {
+      const d = relaxedPick.best_dish;
+      const reason =
+        parsed.budget && d.price > Math.floor(parsed.budget / quantity)
+          ? `it costs ${formatRupees(d.price)} each, which is over your ${formatRupees(parsed.budget)} budget`
+          : parsed.maxEta && d.eta_minutes > parsed.maxEta
+            ? `it arrives in about ${d.eta_minutes} minutes, after your ${parsed.maxEta} minute limit`
+            : `it doesn't match your spice preference`;
+      state.clarify = {
+        question: `I found ${d.name} at ${relaxedPick.name} for ${formatRupees(d.price)}, but ${reason}. Want me to add it anyway?`,
+        suggestion: { dishId: d.id, quantity, name: d.name },
+      };
+      return {
+        state,
+        reply: await chunkedSpeak(
+          `I found ${d.name} at ${relaxedPick.name}, but ${reason}. Tell me if you'd like me to add it anyway.`,
+        ),
+      };
+    }
+
+    const anyMatch = relaxed.restaurants.find((r) => r.matching_dishes > 0);
+    if (anyMatch) {
+      // The dish exists but is blocked for this user (allergen or diet).
+      let blockedName = parsed.dishQuery;
+      let violationText = `it conflicts with your allergy or diet profile (${user.allergens.join(', ').replace(/_/g, ' ') || user.diet})`;
+      try {
+        const menu = await tools.call<{ dishes: DishSummary[] }>('get_menu', {
+          restaurant_id: anyMatch.id,
+          limit: 100,
+        });
+        const dish = menu.dishes.find((d) => dishMatches(d.name, parsed.dishQuery!));
+        if (dish) {
+          blockedName = dish.name;
+          const violations = validateDish(
+            {
+              name: dish.name,
+              vegType: dish.veg_type,
+              jainFriendly: dish.jain_friendly,
+              allergens: dish.allergens,
+            },
+            user,
+          );
+          if (violations.length > 0) violationText = violations.map((v) => v.message).join(' ');
+        }
+      } catch {
+        // keep generic explanation
+      }
+      const alt = await findAlternative(anyMatch.cuisine, { maxPricePerDish: perDishMax });
+      const prefix = `I can't add ${blockedName}: ${violationText} I won't add anything that contains ${user.allergens.join(', ').replace(/_/g, ' ') || 'that conflicts with your diet'}.`;
+      return {
+        state,
+        reply: await chunkedSpeak(
+          alt
+            ? suggestAlternative(alt, prefix, quantity)
+            : `${prefix} I couldn't find a safe alternative in ${user.city} right now.`,
+        ),
+      };
+    }
+
+    // The dish simply isn't in this city — fall back to the closest similar dish.
+    const ingredient = parsed.dishQuery.split(' ')[0];
+    if (ingredient && ingredient !== 'biryani' && ingredient !== 'dessert') {
+      const altRes = await tools.call<SearchResult>('search_restaurants', {
+        ...baseFilters,
+        query: ingredient,
+      });
+      const altPick = pickRestaurant(altRes.restaurants, null);
+      if (altPick?.best_dish) {
+        const d = altPick.best_dish;
+        await addDish(d.id, quantity);
+        return {
+          state,
+          reply: await previewAndAsk(
+            `I couldn't find ${parsed.dishQuery} in ${user.city}, so I picked the closest match: ${quantity} × ${d.name} at ${altPick.name} (${formatRupees(d.price)} each, arrives in ~${d.eta_minutes} min). ${suitNote(user)}`,
+          ),
+        };
+      }
+    }
+  }
+
+  // 4. Dessert category with no matches in this city.
+  if (parsed.category === 'dessert') {
+    return {
+      state,
+      reply: await chunkedSpeak(
+        `I couldn't find any dessert options${parsed.budget ? ` under ${formatRupees(parsed.budget)}` : ''} in ${user.city} — Twiggy doesn't have dessert restaurants there right now. Nothing has been added to your cart.`,
+      ),
+    };
+  }
+
+  // 5. Cuisine had no safe dishes (e.g. Chinese + soy allergy), or generic zero.
+  if (parsed.cuisine) {
+    const alt = await findAlternative(null, { maxPricePerDish: perDishMax });
+    const allergenText = user.allergens.length
+      ? ` with your ${user.allergens.join(', ').replace(/_/g, ' ')} allergy`
+      : '';
+    const prefix = `I couldn't find a safe ${parsed.cuisine} dish${allergenText} in ${user.city} that fits your profile, so I haven't added anything.`;
+    return {
+      state,
+      reply: await chunkedSpeak(
+        alt ? suggestAlternative(alt, prefix, quantity) : `${prefix} Want me to try another cuisine?`,
+      ),
+    };
+  }
+
+  return {
+    state,
+    reply: await chunkedSpeak(
+      `I couldn't find anything matching that${parsed.budget ? ` under ${formatRupees(parsed.budget)}` : ''} in ${user.city}. Try a dish name or a cuisine like Biryani, South Indian or Chinese.`,
+    ),
+  };
+}
