@@ -10,6 +10,7 @@ import {
 } from '../lib/visuals';
 import FoodScene from './FoodScene';
 import MenuModal from './MenuModal';
+import Suggestions from './Suggestions';
 import {
   IconArrowRight,
   IconCheck,
@@ -22,6 +23,7 @@ import {
   IconSliders,
   IconSparkles,
   IconStar,
+  IconUsers,
   IconX,
 } from './icons';
 import { VegMark } from './ui';
@@ -44,6 +46,7 @@ export default function Discover({
   onQty,
   onOpenCart,
   onAskGenie,
+  onStartGroup,
 }: {
   token: string;
   user: User;
@@ -53,6 +56,7 @@ export default function Discover({
   onQty: (dishId: string, quantity: number) => Promise<void>;
   onOpenCart: () => void;
   onAskGenie: (prefill?: string) => void;
+  onStartGroup: (restaurantId: string) => void;
 }) {
   const [search, setSearch] = useState('');
   const [debounced, setDebounced] = useState('');
@@ -274,6 +278,16 @@ export default function Discover({
           <FoodScene variant="discover" />
         </div>
       </section>
+
+      {/* ---------------- Time of day + weather suggestions (bonus) ---------------- */}
+      <Suggestions
+        token={token}
+        user={user}
+        profileKey={profileKey}
+        onOpenMenu={(restaurantId) => setMenuId(restaurantId)}
+        onAskGenie={onAskGenie}
+        onAdd={onAdd}
+      />
 
       {/* ---------------- Cuisine explorer ---------------- */}
       <section className="cuisine-strip" aria-label="Explore by cuisine">
@@ -535,9 +549,27 @@ export default function Discover({
                         <span className="safe-count">
                           <IconShield size={13} /> {r.safe_dish_count} safe dish{r.safe_dish_count === 1 ? '' : 'es'}
                         </span>
-                        <span className="link-btn">
-                          View menu <IconArrowRight size={14} />
-                        </span>
+                        <div className="rest-foot-actions">
+                          <button
+                            type="button"
+                            className="group-entry"
+                            disabled={!r.is_open}
+                            title={
+                              r.is_open
+                                ? `Start a group order at ${r.name} and invite friends`
+                                : 'This kitchen is closed right now'
+                            }
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onStartGroup(r.id);
+                            }}
+                          >
+                            <IconUsers size={13} /> Group
+                          </button>
+                          <span className="link-btn">
+                            View menu <IconArrowRight size={14} />
+                          </span>
+                        </div>
                       </div>
                     </div>
                   </article>
@@ -562,6 +594,7 @@ export default function Discover({
           onAdd={onAdd}
           onQty={onQty}
           onOpenCart={onOpenCart}
+          onStartGroup={onStartGroup}
         />
       )}
     </div>

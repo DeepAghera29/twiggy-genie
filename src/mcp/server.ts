@@ -15,6 +15,8 @@ import {
   updateCartItem,
   usualFor,
 } from '../domain/commerce.js';
+import { createGroup, getGroupView } from '../domain/groups.js';
+import { getSuggestions } from '../domain/suggest.js';
 import type { User } from '../types.js';
 import { formatRupees } from '../util.js';
 import {
@@ -23,6 +25,10 @@ import {
   cancelOrderInputSchema,
   cancelOrderOutputSchema,
   clearCartOutputSchema,
+  createGroupOrderInputSchema,
+  createGroupOrderOutputSchema,
+  groupOrderStatusInputSchema,
+  groupOrderStatusOutputSchema,
   menuInputSchema,
   menuOutputSchema,
   placeOrderInputSchema,
@@ -31,6 +37,8 @@ import {
   profileOutputSchema,
   searchInputSchema,
   searchOutputSchema,
+  suggestionsInputSchema,
+  suggestionsOutputSchema,
   trackOrderInputSchema,
   trackOrderOutputSchema,
   updateCartItemInputSchema,
@@ -343,6 +351,95 @@ export function createMcpServer(user: User): McpServer {
     },
   );
 
+  server.registerTool(
+    'get_suggestions',
+    {
+      title: 'Suggest dishes for the time of day and weather',
+      description:
+        'Recommend up to 3 safe dishes for the authenticated user based on the current meal time in India (breakfast, lunch, snack, dinner, late night), live weather in their city (or a weather_hint like rain/hot/cold), and an optional per-dish budget. Diet and allergens are enforced by the search layer.',
+      inputSchema: suggestionsInputSchema,
+      outputSchema: suggestionsOutputSchema,
+      annotations: { readOnlyHint: true },
+    },
+    async (args) => {
+      try {
+        const result = await getSuggestions(user, {
+          occasion: args.occasion,
+          weather_hint: args.weather_hint,
+          budget: args.budget,
+        });
+        const lines = result.suggestions.map(
+          (s, i) =>
+            `${i + 1}. ${s.dish_name} at ${s.restaurant.name} — ${formatRupees(s.price)}, ${s.eta_minutes} min, spice ${s.spice_level}/5. ${s.why}`,
+        );
+        return ok(
+          result,
+          `${result.headline}\n${lines.join('\n') || 'No suggestions right now.'}\n${result.safe_note}`,
+        );
+      } catch (err) {
+        return fail(err);
+      }
+    },
+  );
+
+  server.registerTool(
+    'create_group_order',
+    {
+      title: 'Start a group order with a share link',
+      description:
+        'Start a group order at one open restaurant for the authenticated user (the host). Returns a share code and link that friends can open to join, add their name, diet and allergens, and add dishes. Each member is validated against their own profile. Only the host can preview, place or cancel the group order.',
+      inputSchema: createGroupOrderInputSchema,
+      outputSchema: createGroupOrderOutputSchema,
+      annotations: { destructiveHint: false, openWorldHint: false },
+    },
+    async (args) => {
+      try {
+        const result = createGroup(user, args.restaurant_id);
+        const g = result.group;
+        const payload = {
+          code: g.code,
+          share_path: g.share_path,
+          message: `Group order started at ${g.restaurant.name}. Share ${g.share_path} (code ${g.code}) with friends — they can join from that link and add dishes. As host you preview and place the combined order.`,
+          group: g,
+        };
+        return ok(
+          payload,
+          `${payload.message} Members: ${g.members.map((m) => m.name).join(', ')}.`,
+        );
+      } catch (err) {
+        return fail(err);
+      }
+    },
+  );
+
+  server.registerTool(
+    'get_group_order',
+    {
+      title: 'View a group order',
+      description:
+        'View a group order by share code: restaurant, members (with their diets and allergens), per-member items and totals, and status. Anyone with the link can view; mutations are restricted to the host or the member who added an item.',
+      inputSchema: groupOrderStatusInputSchema,
+      outputSchema: groupOrderStatusOutputSchema,
+      annotations: { readOnlyHint: true },
+    },
+    async (args) => {
+      try {
+        const result = getGroupView(args.code, { hostUser: user });
+        const g = result.group;
+        const lines = g.items.map(
+          (i) => `${i.member_name}: ${i.quantity} × ${i.name} (${formatRupees(i.line_total)})`,
+        );
+        return ok(
+          { group: g, share_path: g.share_path },
+          `Group ${g.code} at ${g.restaurant.name} — ${g.status}. Members: ${g.members.map((m) => m.name).join(', ')}. ` +
+            `${lines.join('; ') || 'No items yet.'} Total ${formatRupees(g.summary.total)}.`,
+        );
+      } catch (err) {
+        return fail(err);
+      }
+    },
+  );
+
   return server;
 }
 
@@ -359,6 +456,9 @@ export function toolNames(): string[] {
     'update_cart_item',
     'clear_cart',
     'get_profile',
+    'get_suggestions',
+    'create_group_order',
+    'get_group_order',
   ];
 }
 

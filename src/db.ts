@@ -134,6 +134,54 @@ CREATE TABLE IF NOT EXISTS chat_sessions (
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS group_orders (
+  id TEXT PRIMARY KEY,
+  code TEXT NOT NULL UNIQUE,
+  host_user_id TEXT NOT NULL REFERENCES users(id),
+  restaurant_id TEXT NOT NULL REFERENCES restaurants(id),
+  status TEXT NOT NULL DEFAULT 'OPEN' CHECK (status IN ('OPEN','ORDERED','CANCELLED')),
+  order_id TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_group_orders_host ON group_orders(host_user_id);
+
+CREATE TABLE IF NOT EXISTS group_members (
+  id TEXT PRIMARY KEY,
+  group_id TEXT NOT NULL REFERENCES group_orders(id) ON DELETE CASCADE,
+  user_id TEXT,
+  name TEXT NOT NULL,
+  diet TEXT NOT NULL DEFAULT 'nonveg' CHECK (diet IN ('veg','jain','eggetarian','nonveg')),
+  allergens TEXT NOT NULL DEFAULT '[]',
+  is_host INTEGER NOT NULL DEFAULT 0,
+  token TEXT NOT NULL,
+  joined_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_group_members_group ON group_members(group_id);
+
+CREATE TABLE IF NOT EXISTS group_items (
+  id TEXT PRIMARY KEY,
+  group_id TEXT NOT NULL REFERENCES group_orders(id) ON DELETE CASCADE,
+  member_id TEXT NOT NULL REFERENCES group_members(id) ON DELETE CASCADE,
+  dish_id TEXT NOT NULL REFERENCES dishes(id),
+  quantity INTEGER NOT NULL CHECK (quantity > 0),
+  added_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_group_items_group ON group_items(group_id);
+
+CREATE TABLE IF NOT EXISTS group_confirmations (
+  id TEXT PRIMARY KEY,
+  group_id TEXT NOT NULL REFERENCES group_orders(id) ON DELETE CASCADE,
+  user_id TEXT NOT NULL REFERENCES users(id),
+  items_hash TEXT NOT NULL,
+  subtotal INTEGER NOT NULL,
+  total INTEGER NOT NULL,
+  requires_extra_confirmation INTEGER NOT NULL,
+  created_at TEXT NOT NULL,
+  expires_at TEXT NOT NULL,
+  used INTEGER NOT NULL DEFAULT 0
+);
 `;
 
 export function getDb(): Db {

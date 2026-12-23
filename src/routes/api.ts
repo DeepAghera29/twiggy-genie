@@ -25,6 +25,25 @@ import {
   type MenuFilters,
   type SearchFilters,
 } from '../domain/commerce.js';
+import {
+  addGroupItem,
+  cancelGroupOrder,
+  createGroup,
+  getGroupMenu,
+  getGroupView,
+  joinGroup,
+  placeGroupOrder,
+  previewGroupOrder,
+  updateGroupItem,
+  type GroupActorOptions,
+} from '../domain/groups.js';
+import {
+  getSuggestions,
+  MEAL_SLOTS,
+  WEATHER_HINTS,
+  type MealSlot,
+  type WeatherHint,
+} from '../domain/suggest.js';
 import { ALLERGENS, CITIES, DIETS, type Allergen, type Diet, type User } from '../types.js';
 import { cityInfo } from '../util.js';
 
@@ -108,6 +127,44 @@ const addToCartSchema = z.object({
 const placeOrderSchema = z.object({
   confirmation_id: z.string().trim().min(3).max(120),
   confirm_above_2000: z.boolean().default(false),
+});
+
+// ---- Group orders (shared link) ----
+const groupCreateSchema = z.object({
+  restaurant_id: z.string().trim().min(1).max(20),
+});
+
+const groupJoinSchema = z.object({
+  name: z.string().trim().min(1).max(40),
+  diet: z.enum(DIETS as [string, ...string[]]).optional(),
+  allergens: z.array(z.enum(ALLERGENS)).max(ALLERGENS.length).optional(),
+});
+
+const groupAddItemSchema = z.object({
+  dish_id: z.string().trim().min(1).max(20),
+  quantity: z.number().int().min(1).max(50).default(1),
+});
+
+const groupUpdateItemSchema = z.object({
+  quantity: z.number().int().min(0).max(50),
+});
+
+const groupPlaceSchema = placeOrderSchema;
+
+function groupActorFromRequest(req: Request): GroupActorOptions {
+  const memberToken = req.header('x-group-member-token')?.trim() || null;
+  return {
+    hostUser: userFromBearer(req.headers.authorization),
+    memberToken,
+  };
+}
+
+// ---- Time-of-day / weather suggestions ----
+const suggestionsQuerySchema = z.object({
+  occasion: z.enum(MEAL_SLOTS as [MealSlot, ...MealSlot[]]).optional(),
+  weather_hint: z.enum(WEATHER_HINTS as [WeatherHint, ...WeatherHint[]]).optional(),
+  budget: z.coerce.number().min(30).max(100000).optional(),
+  at: z.string().datetime({ offset: true }).optional(),
 });
 
 function publicUser(user: User) {
@@ -373,6 +430,143 @@ export function mountApi(app: Express): void {
       clearInterval(timer);
     });
     tick();
+  });
+
+  // ---- Bonus: weather + time-of-day suggestions (same guardrails as search) ----
+  app.get('/api/suggestions', requireUser, async (req: AuthedRequest, res, next) => {
+    try {
+      const q = suggestionsQuerySchema.parse(req.query);
+      const at = q.at ? new Date(q.at) : undefined;
+      if (at && Number.isNaN(at.getTime())) {
+        throw new AppError('VALIDATION_ERROR', 'at must be an ISO-8601 date-time.', 400);
+      }
+      const result = await getSuggestions(req.user!, {
+        now: at,
+        occasion: q.occasion,
+        weather_hint: q.weather_hint,
+        budget: q.budget,
+      });
+      res.json(result);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // ---- Bonus: group orders via shared link ----
+  app.post('/api/groups', requireUser, (req: AuthedRequest, res, next) => {
+    try {
+      const body = groupCreateSchema.parse(req.body ?? {});
+      const result = createGroup(req.user!, body.restaurant_id);
+      res.status(201).json({
+        ...result,
+        code: result.group.code,
+        share_path: result.group.share_path,
+        viewer: {
+          member_id: result.group.members.find((m) => m.is_host)?.id ?? '',
+          name: req.user!.name,
+          diet: req.user!.diet,
+          allergens: req.user!.allergens,
+          is_host: true,
+        },
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.get('/api/groups/:code', (req, res, next) => {
+    try {
+      res.json(getGroupView(req.params.code, groupActorFromRequest(req)));
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.get('/api/groups/:code/menu', (req, res, next) => {
+    try {
+      res.json(getGroupMenu(req.params.code, groupActorFromRequest(req)));
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.post('/api/groups/:code/join', (req, res, next) => {
+    try {
+      const body = groupJoinSchema.parse(req.body ?? {});
+      const memberToken = req.header('x-group-member-token')?.trim() || null;
+      const result = joinGroup(
+        req.params.code,
+        {
+          name: body.name,
+          diet: body.diet,
+          allergens: body.allergens,
+        },
+        memberToken,
+      );
+      res.status(201).json(result);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.post('/api/groups/:code/items', (req, res, next) => {
+    try {
+      const body = groupAddItemSchema.parse(req.body ?? {});
+      const result = addGroupItem(
+        req.params.code,
+        groupActorFromRequest(req),
+        body.dish_id,
+        body.quantity,
+      );
+      res.status(201).json(result);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.patch('/api/groups/:code/items/:itemId', (req, res, next) => {
+    try {
+      const body = groupUpdateItemSchema.parse(req.body ?? {});
+      const result = updateGroupItem(
+        req.params.code,
+        groupActorFromRequest(req),
+        req.params.itemId,
+        body.quantity,
+      );
+      res.json(result);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.post('/api/groups/:code/preview', (req: AuthedRequest, res, next) => {
+    try {
+      const host = userFromBearer(req.headers.authorization);
+      res.json(previewGroupOrder(host, req.params.code));
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.post('/api/groups/:code/place', (req: AuthedRequest, res, next) => {
+    try {
+      const body = groupPlaceSchema.parse(req.body ?? {});
+      const host = userFromBearer(req.headers.authorization);
+      res.status(201).json(
+        placeGroupOrder(host, req.params.code, body.confirmation_id, body.confirm_above_2000),
+      );
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.post('/api/groups/:code/cancel', (req: AuthedRequest, res, next) => {
+    try {
+      const host = userFromBearer(req.headers.authorization);
+      res.json(cancelGroupOrder(host, req.params.code));
+    } catch (err) {
+      next(err);
+    }
   });
 
   // Central error handler.

@@ -1,9 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { Cart, Meta, Message, Notice, Order, Preview, PreviewState, User } from './types';
+import type {
+  Cart,
+  GroupView,
+  Meta,
+  Message,
+  Notice,
+  Order,
+  Preview,
+  PreviewState,
+  User,
+} from './types';
 import { ApiError, apiJson, readSse, uid } from './lib/api';
 import CartDrawer from './components/CartDrawer';
 import Discover from './components/Discover';
 import GenieChat from './components/GenieChat';
+import GroupOrderModal from './components/GroupOrderModal';
 import Landing from './components/Landing';
 import OrdersView from './components/OrdersView';
 import ProfileModal from './components/ProfileModal';
@@ -62,6 +73,13 @@ export default function App() {
 
   // ---- Orders ----
   const [orders, setOrders] = useState<Order[]>([]);
+
+  // ---- Bonus: group order opened from a shared link or started in-app ----
+  const [groupCode, setGroupCode] = useState<string | null>(() => {
+    const fromUrl = new URLSearchParams(window.location.search).get('group');
+    return fromUrl ? fromUrl.trim().toUpperCase() : null;
+  });
+  const startingGroupRef = useRef(false);
 
   // ---- Chrome ----
   const [showProfile, setShowProfile] = useState(false);
@@ -131,6 +149,7 @@ export default function App() {
     setOrders([]);
     setCartOpen(false);
     setShowProfile(false);
+    setGroupCode(null);
     setView('discover');
     setReplaceMsg(null);
     replaceResolver.current = null;
@@ -172,6 +191,73 @@ export default function App() {
       })();
     },
     [appendSystem, pushToast, upsertOrder],
+  );
+
+  // ---- Bonus: shared-link group orders ----
+
+  /** Open the group modal and mirror the code in the URL so refresh/share keeps working. */
+  const openGroup = useCallback((code: string) => {
+    const next = code.trim().toUpperCase();
+    if (!next) return;
+    setGroupCode(next);
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set('group', next);
+      window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+    } catch {
+      // URL updates are best-effort only.
+    }
+  }, []);
+
+  const closeGroup = useCallback(() => {
+    setGroupCode(null);
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('group');
+      window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+    } catch {
+      // URL updates are best-effort only.
+    }
+  }, []);
+
+  const startGroup = useCallback(
+    async (restaurantId: string) => {
+      if (!token || startingGroupRef.current) return;
+      startingGroupRef.current = true;
+      try {
+        const res = await apiJson<{ code: string; group: GroupView }>('/api/groups', token, {
+          method: 'POST',
+          body: JSON.stringify({ restaurant_id: restaurantId }),
+        });
+        openGroup(res.code);
+        pushToast(
+          `Group order started at ${res.group.restaurant.name} — share the link with friends!`,
+          'success',
+        );
+      } catch (err) {
+        pushToast(err instanceof Error ? err.message : 'Could not start a group order.', 'error');
+      } finally {
+        startingGroupRef.current = false;
+      }
+    },
+    [openGroup, pushToast, token],
+  );
+
+  const handleGroupOrderPlaced = useCallback(
+    (order: Order) => {
+      if (!token) return;
+      upsertOrder(order);
+      watchOrder(order.id, token, order.status);
+    },
+    [token, upsertOrder, watchOrder],
+  );
+
+  const handleTrackGroupOrder = useCallback(
+    (_orderId: string) => {
+      closeGroup();
+      if (token) setView('orders');
+    },
+    [closeGroup, token],
   );
 
   const loadData = useCallback(
@@ -219,6 +305,9 @@ export default function App() {
     localStorage.setItem('twiggy_token', newToken);
     setBooting(true);
     setView('discover');
+    // A ?group=CODE link survives login/signup: open the shared group once authed.
+    const pendingGroup = new URLSearchParams(window.location.search).get('group');
+    if (pendingGroup) setGroupCode(pendingGroup.trim().toUpperCase());
     setToken(newToken);
   }, []);
 
@@ -317,6 +406,14 @@ export default function App() {
                 window.speechSynthesis.speak(new SpeechSynthesisUtterance(fullText));
               }
               break;
+            case 'group': {
+              const nextGroup = ev.group as GroupView | undefined;
+              if (nextGroup?.code) {
+                openGroup(nextGroup.code);
+                pushToast('Group order started — share the link with your friends!', 'success');
+              }
+              break;
+            }
             case 'error':
               updateLastAssistant((m) => ({
                 ...m,
@@ -338,7 +435,7 @@ export default function App() {
         updateLastAssistant((m) => ({ ...m, streaming: false }));
       }
     },
-    [busy, input, pushToast, sessionId, token, upsertOrder, watchOrder],
+    [busy, input, openGroup, pushToast, sessionId, token, upsertOrder, watchOrder],
   );
 
   // ---- Cart operations (same service layer + guardrails as MCP) ----
@@ -562,6 +659,25 @@ export default function App() {
   }
 
   if (!token || !user) {
+    // A shared-link guest can open the group order and add dishes without an account.
+    if (groupCode) {
+      return (
+        <>
+          <Landing meta={meta} onAuthed={onAuthed} />
+          <GroupOrderModal
+            key={groupCode}
+            token={null}
+            user={null}
+            code={groupCode}
+            onClose={closeGroup}
+            onToast={pushToast}
+            onOrderPlaced={handleGroupOrderPlaced}
+            onTrackOrder={handleTrackGroupOrder}
+          />
+          <Toasts items={toasts} onDismiss={dismissToast} />
+        </>
+      );
+    }
     return <Landing meta={meta} onAuthed={onAuthed} />;
   }
 
@@ -653,6 +769,7 @@ export default function App() {
             onQty={changeQty}
             onOpenCart={() => setCartOpen(true)}
             onAskGenie={askGenie}
+            onStartGroup={(restaurantId) => void startGroup(restaurantId)}
           />
         )}
 
@@ -722,6 +839,19 @@ export default function App() {
             setShowProfile(false);
             pushToast('Profile updated — guardrails now use your new preferences.', 'success');
           }}
+        />
+      )}
+
+      {groupCode && (
+        <GroupOrderModal
+          key={groupCode}
+          token={token}
+          user={user}
+          code={groupCode}
+          onClose={closeGroup}
+          onToast={pushToast}
+          onOrderPlaced={handleGroupOrderPlaced}
+          onTrackOrder={handleTrackGroupOrder}
         />
       )}
 

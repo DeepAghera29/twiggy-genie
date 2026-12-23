@@ -18,6 +18,7 @@ export interface ClarifyState {
   question: string;
   quantityTarget?: number | null;
   suggestion?: Suggestion;
+  groupTarget?: boolean;
 }
 
 export interface AgentState {

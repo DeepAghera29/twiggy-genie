@@ -32,6 +32,8 @@ const SUGGESTIONS: Array<{ icon: string; title: string; text: string; tone: stri
   { icon: '⭐', title: 'My usual', text: 'My usual', tone: 'violet' },
   { icon: '🍰', title: 'Sweet ending', text: 'Something sweet under ₹200', tone: 'pink' },
   { icon: '🛵', title: 'Track my order', text: 'Track my order', tone: 'blue' },
+  { icon: '🌧️', title: 'Dinner in the rain', text: "What should I eat for dinner? It's raining outside.", tone: 'blue' },
+  { icon: '👥', title: 'Group order', text: 'Start a group order', tone: 'green' },
 ];
 
 const FOLLOW_UPS = ['Make it two', 'My usual', 'Track my order', 'Clear cart'];
@@ -125,7 +127,7 @@ export default function GenieChat({
                 Genie <span className="mcp-tag">MCP</span>
               </div>
               <div className="chat-head-status">
-                <i className="live-dot" /> Online · 11 MCP tools · replies in ~25 ms
+                <i className="live-dot" /> Online · 14 MCP tools · live tool trace
               </div>
             </div>
           </div>

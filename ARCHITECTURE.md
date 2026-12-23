@@ -2,11 +2,11 @@
 
 Twiggy Genie is one Node.js/TypeScript process that serves three surfaces over the same commerce core:
 
-1. a **REST API** (`/api/*`) for auth, profile, cart, orders and the `POST /api/eval/token` contract;
-2. an **MCP server** (`/mcp`, Streamable HTTP) exposing 11 typed tools bound to the bearer-token user;
-3. **Genie**, a streaming agent (`POST /api/chat`) that talks to `/mcp` through a real MCP client, plus a React UI served from `web/dist`.
+1. a **REST API** (`/api/*`) for auth, profile, cart, orders and the `POST /api/eval/token` contract, plus bonus suggestion and group-order endpoints;
+2. an **MCP server** (`/mcp`, Streamable HTTP) exposing 14 typed tools bound to the bearer-token user (8 required + 3 helpers + 3 bonus);
+3. **Genie**, a streaming agent (`POST /api/chat`) that talks to `/mcp` through a real MCP client, plus a React UI served from `web/dist` with a bonus suggestions panel and shared-link group-order modal.
 
-The guiding rule is that **safety invariants live in the service layer** (`src/domain/commerce.ts` + `src/domain/guardrails.ts`), not in an agent prompt. REST, MCP and the agent all reach commerce only through those functions, so every caller gets the same diet, allergen, closed-restaurant, confirmation and ₹2,000 checks.
+The guiding rule is that **safety invariants live in the service layer** (`src/domain/commerce.ts`, `src/domain/groups.ts` + `src/domain/guardrails.ts`), not in an agent prompt. REST, MCP and the agent all reach commerce only through those functions, so every caller gets the same diet, allergen, closed-restaurant, confirmation and ₹2,000 checks.
 
 ---
 
@@ -26,13 +26,16 @@ flowchart LR
     API["routes/api.ts<br/>REST + /api/eval/token<br/>+ /api/orders/:id/stream (SSE)"]
     CHAT["routes/chat.ts<br/>POST /api/chat (SSE)"]
     MCP["mcp/http.ts<br/>Streamable HTTP transport<br/>auth + session map"]
-    MCPS["mcp/server.ts<br/>createMcpServer(user)<br/>11 typed tools"]
+    MCPS["mcp/server.ts<br/>createMcpServer(user)<br/>14 typed tools"]
     AGENT["agent/planner.ts<br/>parse + policy + streaming text"]
     TOOLBOX["agent/tools.ts<br/>MCP Client + trace events"]
     AUTH["auth.ts<br/>HMAC tokens, scrypt"]
     COMMERCE["domain/commerce.ts<br/>search, menu, cart, preview,<br/>place, track, cancel, simulator"]
+    SUG["domain/suggest.ts<br/>IST meal slot + weather<br/>safe picks (Open-Meteo)"]
+    GRP["domain/groups.ts<br/>shared-link groups,<br/>member tokens, group confirmations"]
     GUARD["domain/guardrails.ts<br/>diet, allergens, ₹2,000, budget"]
     SAN["domain/sanitize.ts<br/>injection strip/flag"]
+    WEATHER[("Open-Meteo API<br/>(optional, cached, timeout fallback)")]
     DB[("SQLite<br/>node:sqlite")]
   end
 
@@ -42,44 +45,54 @@ flowchart LR
   RESTC --> API
   API --> AUTH
   API --> COMMERCE
+  API --> SUG
+  API --> GRP
   CHAT --> AGENT
   AGENT --> TOOLBOX
   TOOLBOX -->|StreamableHTTPClientTransport<br/>to own /mcp| MCP
   MCP --> MCPS
   MCPS --> COMMERCE
+  MCPS --> SUG
+  MCPS --> GRP
+  SUG --> COMMERCE
+  SUG -.->|weather fetch| WEATHER
+  GRP --> GUARD
   COMMERCE --> GUARD
   COMMERCE --> SAN
   COMMERCE --> DB
+  GRP --> DB
   API --> DB
   AUTH --> DB
   AGENT -.->|session state| DB
 ```
 
-Why the agent goes through HTTP to its own `/mcp` instead of importing the tools directly: it proves the MCP surface is complete enough for any external assistant, exercises auth and the session binding on every turn, and keeps one code path for "what tools exist". The cost is one loopback round trip per tool call, which is why the 40-intent eval averages ~25 ms.
+Why the agent goes through HTTP to its own `/mcp` instead of importing the tools directly: it proves the MCP surface is complete enough for any external assistant, exercises auth and the session binding on every turn, and keeps one code path for "what tools exist". The cost is one loopback round trip per tool call, which is why the 40-intent eval averages tens of milliseconds (36 ms in the latest run).
 
 ### Module map
 
 | Path | Responsibility |
 |---|---|
-| `src/config.ts` | Loads `.env`, exposes `PORT`, `AUTH_SECRET`, `DB_PATH`, `ORDER_STAGE_MS`, `STREAM_DELAY_MS`, reserved `LLM_*`. |
+| `src/config.ts` | Loads `.env`, exposes `PORT`, `AUTH_SECRET`, `DB_PATH`, `ORDER_STAGE_MS`, `STREAM_DELAY_MS`, weather (`WEATHER_ENABLED`, `WEATHER_TTL_MS`, `WEATHER_TIMEOUT_MS`), reserved `LLM_*`. |
 | `src/db.ts` | Schema, WAL, seed from `data/restaurants.json` + `data/dishes.json` (120 restaurants, 3,000 dishes), row mappers, `closeDb`. |
 | `src/auth.ts` | scrypt password hashes, stateless HMAC-SHA256 bearer tokens (`sub`, `iat`, `exp` 30 d), signup/login, `createEvalUser`. |
 | `src/domain/guardrails.ts` | Pure `validateDish(profile, dish)` → violations; allergen label + name-keyword scan; `needsExtraConfirmation`, budget warning. |
 | `src/domain/sanitize.ts` | `scanInjection` / `sanitizeDescription` for untrusted restaurant copy. |
 | `src/domain/commerce.ts` | All state changes and reads; pricing; ETA; confirmation ids; order simulator; `usualFor`. |
+| `src/domain/suggest.ts` | Bonus: IST meal slots, Open-Meteo fetch with 10-min cache + timeout and deterministic seasonal fallback, safe suggestion picks through `searchRestaurants`. |
+| `src/domain/groups.ts` | Bonus: group creation (6-char code, `/?group=CODE`), guest join + opaque member tokens, per-member item validation, shared-cart preview hash, host-only place/cancel, single order attributed to host. |
 | `src/mcp/schemas.ts` | Zod input/output schemas per tool; JSON Schema advertised via SDK. |
-| `src/mcp/server.ts` | `createMcpServer(user)` registers the 11 tools, converts `AppError` to `isError` text `"CODE: message"`. |
+| `src/mcp/server.ts` | `createMcpServer(user)` registers the 14 tools (incl. `get_suggestions`, `create_group_order`, `get_group_order`), converts `AppError` to `isError` text `"CODE: message"`. |
 | `src/mcp/http.ts` | Bearer auth → user, session map `mcp-session-id → {transport, userId}`, 403 on hijack, 401 + `WWW-Authenticate` when unauthenticated. |
 | `src/agent/parse.ts` | Deterministic intent parser (constraints, quantities, yes/no, follow-ups, Hinglish). |
 | `src/agent/planner.ts` | Policy: decide which MCP tools to call, in what order, how to phrase/stream the reply, when to ask. |
 | `src/agent/tools.ts` | Real MCP `Client` per chat turn, `AgentEvent` trace, `ToolError`. |
 | `src/agent/session.ts` | `chat_sessions.state` JSON: pending confirmation, clarify context, last order id. |
-| `src/routes/api.ts` | REST handlers, Zod validation, central error handler, order SSE stream, discovery/menu/checkout endpoints for the UI. |
+| `src/routes/api.ts` | REST handlers, Zod validation, central error handler, order SSE stream, discovery/menu/checkout endpoints for the UI, and bonus `/api/suggestions` + `/api/groups/*` routes. |
 | `src/routes/chat.ts` | SSE endpoint; opens toolbox per request, persists session state. |
 | `src/eval/run.ts` | Boots app in-process, runs 40 intents, writes `evals/results.json` + `report.md`. |
-| `web/src/App.tsx` | Storefront orchestrator: auth/boot, tabs, SSE chat handling, cart/checkout, order streams, toasts, voice. |
-| `web/src/components/` | `Landing`, `FoodScene` (CSS 3D hero), `Discover`, `MenuModal`, `GenieChat`, `CartDrawer`, `OrdersView`, `ProfileModal`, shared `ui` + `icons`. |
-| `web/src/styles/` | Design tokens/reset (`base`), then `landing`, `shell`, `discover`, `menu`, `chat`, `cart`, `orders`, `profile`; aggregated by `web/src/styles.css`. |
+| `web/src/App.tsx` | Storefront orchestrator: auth/boot, tabs, SSE chat handling, cart/checkout, order streams, toasts, voice, group modal state + `?group=` deep link (also rendered pre-auth for guests). |
+| `web/src/components/` | `Landing`, `FoodScene` (CSS 3D hero), `Discover`, `Suggestions` (meal + weather panel), `MenuModal`, `GroupOrderModal` (shared cart + host checkout), `GenieChat`, `CartDrawer`, `OrdersView`, `ProfileModal`, shared `ui` + `icons`. |
+| `web/src/styles/` | Design tokens/reset (`base`), then `landing`, `shell`, `discover`, `suggest`, `menu`, `group`, `chat`, `cart`, `orders`, `profile`; aggregated by `web/src/styles.css`. |
 | `web/public/img/` | 33 bundled food photos + `CREDITS.md` (Wikimedia Commons attribution). |
 
 ---
@@ -161,6 +174,28 @@ The cart is server-side (`GET /api/cart`), so chat, discovery and MCP all see th
 
 Overlays (menu, cart drawer, profile) are portaled to `<body>` so they sit above the sticky nav and any animated stacking context. Fonts (`@fontsource-variable/bricolage-grotesque`, `@fontsource-variable/plus-jakarta-sans`) and all photos are bundled locally — no runtime CDN calls.
 
+### 2.5 Bonus paths: suggestions and shared-link group orders
+
+**Suggestions.** `GET /api/suggestions` and MCP `get_suggestions` call `getSuggestions(user, { now, occasion, weather_hint, budget })` in `src/domain/suggest.ts`:
+
+1. Resolve the IST meal slot from the clock (`breakfast` 5–11, `lunch` 11–16, `snack` 16–19, `dinner` 19–23, `late_night` 23–5), unless `occasion` overrides it.
+2. Resolve weather for the user's city: a fresh cached live reading from Open-Meteo (10-minute TTL, 2.5 s timeout) unless `weather_hint` overrides it; if `WEATHER_ENABLED=false` or the fetch fails, use the deterministic seasonal estimate labelled `source: 'simulated'`. The response carries both the raw `weather.condition`/`advice` and the applied `weather.effective_condition`, `effective_advice` and `overridden` flags, and the headline/tips/rationale are built from the effective condition and meal slot so copy and picks always agree.
+3. Build a dish-name candidate pool (meal-slot pool combined with the effective weather pool), then call `searchRestaurants` for the user's city with `open_now` and candidate names, drawing up to three picks from distinct restaurants. Because the search layer is the gate, diet/allergen/closed rules and budgets apply identically to normal search. Each item carries `safe`, `veg_type`, `price`, `rating`, `eta_minutes`, `why`, `tags` and its restaurant summary.
+
+In the UI, `Discover` mounts `Suggestions`, which fetches on `profileKey` change and on chip/refresh actions, shows the animated meal + weather orb, override chips, skeleton loaders, an empty state and cards with Add / Ask Genie / open menu.
+
+**Group orders.** Tables `group_orders`, `group_members`, `group_items`, `group_confirmations` (see §3). All endpoints live in `src/routes/api.ts` and call `src/domain/groups.ts`:
+
+- **Start:** `POST /api/groups` (bearer) / MCP `create_group_order` creates an `OPEN` group at one open restaurant with a 6-character code (alphabet excludes `0/O/1/I`), inserts the host as a member (`is_host=1`, token stored for potential header use) and returns `{ code, share_path: '/?group=CODE', group, member_token }`.
+- **Identity / actor resolution:** `groupActorFromRequest(req)` takes the bearer user (if it is the group's host) and/or `x-group-member-token`. `requireHost` only accepts the bearer user whose id equals `host_user_id` (`401 GROUP_MEMBER_REQUIRED` / `403 GROUP_HOST_ONLY`). A guest token selects exactly one `group_members` row; it can only mutate that member's own items (the host may also adjust any item).
+- **Join:** `POST /api/groups/:code/join` upserts by member token when one is supplied, otherwise inserts a new member (max 12, `GROUP_FULL`), defaulting `diet` to `nonveg` and allergens to `[]`. Returns the opaque `member_token`.
+- **Items:** `POST /api/groups/:code/items` and `PATCH /api/groups/:code/items/:itemId` (quantity 0 removes) validate the dish against the **item owner's** group profile (`validateDish`) and the restaurant's open state, and reject `GROUP_CLOSED` unless `OPEN`. Menu reads annotate each dish `safe`/`blocked_reasons` for the resolved viewer.
+- **Preview:** `previewGroupOrder` is host-only, re-validates every item, computes the shared bill (`delivery_fee = 19 + 5 × price_band`, 5% tax, ETA from host address), and stores a `gcfm_…` confirmation with a SHA-256 `items_hash` (group, restaurant, member+dish+quantity rows, subtotal), 10-minute expiry and `requires_extra_confirmation = subtotal > 2000`.
+- **Place:** `placeGroupOrder` checks host, `OPEN`, confirmation ownership/unused/unexpired, recomputed `items_hash` (`ITEMS_CHANGED`), item validation, open restaurant and the ₹2,000 flag; one transaction creates a normal `orders` row (+ `order_items`, initial `order_events`) attributed to the host, marks the confirmation used, and sets the group to `ORDERED` with `order_id`. The host's personal cart is not touched — this is a separate order that shows up in Orders and live tracking.
+- **Cancel:** host-only, only from `OPEN`, sets `CANCELLED`; joins/items/preview/place then fail `GROUP_CLOSED` (place on an ordered group returns `GROUP_ALREADY_ORDERED`).
+
+In the UI, `GroupOrderModal` is opened by the `?group=CODE` deep link (including on the landing page for signed-out guests — the share-link flow needs no account), by Genie's `group` SSE event, by the `Group` button on Discover cards or the menu modal footer. It stores each member token in `localStorage` (`twiggy_group_<CODE>`), polls `GET /api/groups/:code` every 4 s while `OPEN`, clears a pending host preview when remote edits change the group signature, and offers copy-link + WhatsApp share, Join/Edit preferences, safe-first menu with locked dishes, per-member shared cart, host Preview/Place with the extra-confirmation checkbox, Cancel, and a placed banner with **Track live order**.
+
 ---
 
 ## 3. Data model
@@ -177,6 +212,13 @@ erDiagram
   restaurants ||--o{ orders : "ordered from"
   orders ||--|{ order_items : snapshots
   orders ||--o{ order_events : timeline
+  users ||--o{ group_orders : hosts
+  restaurants ||--o{ group_orders : "group at"
+  group_orders ||--|{ group_members : has
+  group_orders ||--o{ group_items : contains
+  group_members ||--o{ group_items : added
+  group_orders ||--o{ group_confirmations : previewed
+  group_orders |o--o| orders : "placed as"
 
   users { text id PK; text email UK; text password_hash; text name; text city; text diet; text allergens; int budget; text address_label; text address_line; real lat; real lng }
   restaurants { text id PK; text name; text city; text cuisine; text description; real lat; real lng; real rating; text open_hours; int is_open; int price_band }
@@ -188,6 +230,10 @@ erDiagram
   order_items { text order_id FK; text dish_id; text name; int quantity; int unit_price; text veg_type; int jain_friendly; text allergens; int prep_minutes }
   order_events { int id PK; text order_id FK; text status; text at; text note }
   chat_sessions { text id PK; text user_id FK; text state; text created_at; text updated_at }
+  group_orders { text id PK; text code UK; text host_user_id FK; text restaurant_id FK; text status; text order_id; text created_at; text updated_at }
+  group_members { text id PK; text group_id FK; text user_id; text name; text diet; text allergens; int is_host; text token; text joined_at }
+  group_items { text id PK; text group_id FK; text member_id FK; text dish_id FK; int quantity; text added_at }
+  group_confirmations { text id PK; text group_id FK; text user_id FK; text items_hash; int subtotal; int total; int requires_extra_confirmation; text created_at; text expires_at; int used }
 ```
 
 Notes:
@@ -195,6 +241,7 @@ Notes:
 - `order_items` and the order's address/totals are **snapshots**; later profile edits or menu changes do not rewrite history.
 - `allergens` columns hold JSON arrays; `users.allergens` is the profile (guardrail input), `dishes.allergens` comes from the dataset.
 - `chat_sessions.state` is planner state: `{ pending, clarify, lastOrderId }` (see §6).
+- Bonus tables: `group_orders.status` is `OPEN | ORDERED | CANCELLED`; `group_members` stores each member's own `diet`/`allergens` and opaque `token` (guest join needs no `user_id`; the host has `is_host=1` and `user_id` set); `group_confirmations` mirrors `confirmations` but hashes the whole shared cart (`items_hash`). `group_items` reference `group_members` rather than users, so each line belongs to the friend who picked it.
 - Dataset ids are stored verbatim (`R001`…`R120`, `D0001`…`D3000`).
 
 ### Pricing and ETA
@@ -355,7 +402,7 @@ Text is chunked on word boundaries with a configurable `STREAM_DELAY_MS` pause (
 
 ### 6.4 Why a deterministic planner, and how an LLM would slot in
 
-No LLM key was available in the environment, so the planner is a rule-based policy. This has clear benefits (0 tokens, ~25 ms, fully reproducible evals) and clear limits (phrasing outside the parser's patterns falls back to clarification or a generic search).
+No LLM key was available in the environment, so the planner is a rule-based policy. This has clear benefits (0 tokens, tens of ms per intent, fully reproducible evals) and clear limits (phrasing outside the parser's patterns falls back to clarification or a generic search).
 
 The seam for an LLM is `McpToolbox` in `src/agent/tools.ts` plus `runAgent` in `planner.ts`:
 

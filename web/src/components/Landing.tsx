@@ -181,7 +181,7 @@ export default function Landing({
               <IconShield size={15} /> Allergen-proof
             </span>
             <span className="pill">
-              <IconSparkles size={15} /> 11 MCP tools
+              <IconSparkles size={15} /> 14 MCP tools
             </span>
             <span className="pill">
               <IconClock size={15} /> Live tracking
@@ -423,7 +423,7 @@ export default function Landing({
 
       <footer className="landing-foot">
         <span>Twiggy Genie · eat well, order safe</span>
-        <span>11 MCP tools · Streamable HTTP · guardrails enforced in code</span>
+        <span>14 MCP tools · Streamable HTTP · guardrails enforced in code</span>
       </footer>
     </div>
   );

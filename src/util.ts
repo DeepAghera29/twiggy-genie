@@ -42,6 +42,18 @@ export function orderId(): string {
   return `TWG-${n}`;
 }
 
+/** Short, easy-to-read share code for group orders (no 0/O/1/I ambiguity). */
+export function groupCode(): string {
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let out = '';
+  for (let i = 0; i < 6; i++) out += alphabet[crypto.randomInt(alphabet.length)];
+  return out;
+}
+
+export function sha256(input: string): string {
+  return crypto.createHash('sha256').update(input).digest('hex');
+}
+
 export function normalizeText(input: string): string {
   return input
     .toLowerCase()

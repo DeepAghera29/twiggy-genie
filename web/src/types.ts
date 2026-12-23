@@ -155,3 +155,187 @@ export interface AddResult {
   code?: string;
   message?: string;
 }
+
+// ---------------------------------------------------------------- bonus types
+
+export type MealSlot = 'breakfast' | 'lunch' | 'snack' | 'dinner' | 'late_night';
+export type WeatherHint = 'rain' | 'hot' | 'cold' | 'clear' | 'cloudy';
+export type WeatherCondition =
+  | 'clear'
+  | 'cloudy'
+  | 'rain'
+  | 'drizzle'
+  | 'thunderstorm'
+  | 'fog'
+  | 'snow'
+  | 'hot'
+  | 'cold';
+
+export interface TimeSlotInfo {
+  slot: MealSlot;
+  label: string;
+  greeting: string;
+  emoji: string;
+  tagline: string;
+  hour: number;
+  minute: number;
+  is_late_night: boolean;
+}
+
+export interface SuggestionItem {
+  dish_id: string;
+  dish_name: string;
+  price: number;
+  veg_type: 'veg' | 'egg' | 'nonveg';
+  spice_level: number;
+  safe: boolean;
+  eta_minutes: number;
+  rating: number;
+  why: string;
+  tags: string[];
+  restaurant: {
+    id: string;
+    name: string;
+    cuisine: string;
+    rating: number;
+    eta_minutes: number;
+    delivery_fee: number;
+    is_open: boolean;
+  };
+}
+
+export interface SuggestionsResult {
+  generated_at: string;
+  city: string;
+  time: TimeSlotInfo;
+  meal: {
+    slot: MealSlot;
+    label: string;
+    emoji: string;
+    tagline: string;
+    overridden: boolean;
+  };
+  weather: {
+    condition: WeatherCondition;
+    label: string;
+    emoji: string;
+    temp_c: number;
+    description: string;
+    source: 'live' | 'simulated';
+    city: string;
+    fetched_at: string;
+    advice: string;
+    effective_condition: WeatherCondition;
+    effective_label: string;
+    effective_emoji: string;
+    overridden: boolean;
+    effective_advice: string;
+  };
+  headline: string;
+  tips: string[];
+  safe_note: string;
+  suggestions: SuggestionItem[];
+}
+
+export type GroupStatus = 'OPEN' | 'ORDERED' | 'CANCELLED';
+
+export interface GroupViewer {
+  member_id: string;
+  name: string;
+  diet: string;
+  allergens: string[];
+  is_host: boolean;
+}
+
+export interface GroupMember {
+  id: string;
+  name: string;
+  diet: string;
+  allergens: string[];
+  is_host: boolean;
+  joined_at: string;
+  item_count: number;
+  subtotal: number;
+}
+
+export interface GroupItem {
+  id: string;
+  dish_id: string;
+  name: string;
+  quantity: number;
+  unit_price: number;
+  line_total: number;
+  veg_type: string;
+  jain_friendly: boolean;
+  spice_level: number;
+  allergens: string[];
+  member_id: string;
+  member_name: string;
+  added_at: string;
+}
+
+export interface GroupView {
+  id: string;
+  code: string;
+  status: GroupStatus;
+  restaurant: {
+    id: string;
+    name: string;
+    city: string;
+    cuisine: string;
+    rating: number;
+    is_open: boolean;
+    open_hours: string;
+    price_band: number;
+    eta_minutes: number;
+    delivery_fee: number;
+    description: string;
+    description_flagged: boolean;
+  };
+  host_name: string;
+  share_path: string;
+  created_at: string;
+  updated_at: string;
+  members: GroupMember[];
+  items: GroupItem[];
+  summary: {
+    item_count: number;
+    line_count: number;
+    subtotal: number;
+    delivery_fee: number;
+    taxes: number;
+    total: number;
+    eta_minutes: number | null;
+    per_member: Array<{ member_id: string; name: string; item_count: number; subtotal: number }>;
+  };
+  order: { id: string; status: string; eta_minutes: number; total: number; placed_at: string } | null;
+  is_open_for_items: boolean;
+}
+
+export interface GroupState {
+  group: GroupView;
+  viewer: GroupViewer | null;
+}
+
+export interface GroupMenuResult extends GroupState {
+  menu: {
+    restaurant: RestaurantResult | null;
+    dishes: DishSummary[];
+    count: number;
+  };
+}
+
+export interface GroupPreview {
+  confirmation_id: string;
+  expires_at: string;
+  requires_extra_confirmation: boolean;
+  group: GroupView;
+  items: GroupItem[];
+  subtotal: number;
+  delivery_fee: number;
+  taxes: number;
+  total: number;
+  eta_minutes: number;
+  warnings: string[];
+  message: string;
+}

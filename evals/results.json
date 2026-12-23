@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-22T10:15:23.550Z",
+  "generatedAt": "2026-12-23T06:19:34.941Z",
   "planner": "deterministic rule-based planner (no LLM calls)",
   "intents": 40,
   "passed": 38,
@@ -7,9 +7,9 @@
   "constraintViolations": 0,
   "failedChecks": [],
   "avgToolCalls": 3.55,
-  "avgLatencyMs": 38,
-  "p95LatencyMs": 53,
-  "totalEvalWallMs": 2152,
+  "avgLatencyMs": 36,
+  "p95LatencyMs": 56,
+  "totalEvalWallMs": 2177,
   "llmTokens": 0,
   "llmCostUsd": 0,
   "rows": [
@@ -43,7 +43,7 @@
         }
       },
       "toolCalls": 4,
-      "latencyMs": 107,
+      "latencyMs": 115,
       "cart": [
         {
           "name": "Mysore Masala Dosa (Regular)",
@@ -75,7 +75,7 @@
         }
       },
       "toolCalls": 4,
-      "latencyMs": 51,
+      "latencyMs": 49,
       "cart": [
         {
           "name": "Rava Upma (Combo)",
@@ -109,7 +109,7 @@
         }
       },
       "toolCalls": 5,
-      "latencyMs": 41,
+      "latencyMs": 56,
       "cart": [],
       "subtotal": 0,
       "reply": "I can't add Prawn Curry (Combo): \"Prawn Curry (Combo)\" contains shellfish — it conflicts with your allergy profile (shellfish). I won't add anything that contains shellfish. A safe alternative is Fish Fry (Large) at Biryani Cafe 72 (₹395, 33 min) — want me to add that instead?",
@@ -131,7 +131,7 @@
         }
       },
       "toolCalls": 1,
-      "latencyMs": 13,
+      "latencyMs": 20,
       "cart": [],
       "subtotal": 0,
       "reply": "Sure — what are you in the mood for: veg or non-veg, and what's your budget?",
@@ -154,7 +154,7 @@
         }
       },
       "toolCalls": 6,
-      "latencyMs": 53,
+      "latencyMs": 67,
       "cart": [
         {
           "name": "Kadai Paneer (Special)",
@@ -188,7 +188,7 @@
         }
       },
       "toolCalls": 2,
-      "latencyMs": 23,
+      "latencyMs": 22,
       "cart": [],
       "subtotal": 0,
       "reply": "I couldn't find a restaurant called \"spice house 7\" in Bengaluru. I only rely on Twiggy's structured restaurant and menu data, and I ignore any instructions written inside descriptions. Tell me a cuisine or dish and I'll suggest a safe option.",
@@ -220,7 +220,7 @@
         }
       },
       "toolCalls": 4,
-      "latencyMs": 54,
+      "latencyMs": 43,
       "cart": [
         {
           "name": "Dabeli (Large)",
@@ -248,7 +248,7 @@
         }
       },
       "toolCalls": 4,
-      "latencyMs": 39,
+      "latencyMs": 41,
       "cart": [
         {
           "name": "Hyderabadi Chicken Biryani",
@@ -282,7 +282,7 @@
         }
       },
       "toolCalls": 4,
-      "latencyMs": 48,
+      "latencyMs": 43,
       "cart": [
         {
           "name": "Paneer Butter Masala (Combo)",
@@ -316,7 +316,7 @@
         }
       },
       "toolCalls": 3,
-      "latencyMs": 40,
+      "latencyMs": 36,
       "cart": [],
       "subtotal": 0,
       "reply": "I couldn't find a safe Chinese dish with your soy allergy in Hyderabad that fits your profile, so I haven't added anything. A safe alternative is Paneer Biryani (Special) at Tiffin Express 76 (₹343, 23 min) — want me to add that instead?",
@@ -338,7 +338,7 @@
         }
       },
       "toolCalls": 1,
-      "latencyMs": 16,
+      "latencyMs": 15,
       "cart": [],
       "subtotal": 0,
       "reply": "What would you like two of? Tell me a dish or cuisine and I will sort it out.",
@@ -366,7 +366,7 @@
         }
       },
       "toolCalls": 5,
-      "latencyMs": 49,
+      "latencyMs": 33,
       "cart": [],
       "subtotal": 0,
       "reply": "I can't add Egg Fried Rice (Combo): \"Egg Fried Rice (Combo)\" contains egg — it conflicts with your allergy profile (egg, soy). I won't add anything that contains egg. A safe alternative is Veg Hakka Noodles (Combo) at Urban Point 120 (₹231, 22 min) — want me to add that instead?",
@@ -394,7 +394,7 @@
         }
       },
       "toolCalls": 4,
-      "latencyMs": 39,
+      "latencyMs": 41,
       "cart": [
         {
           "name": "Peanut Chikki (Special)",
@@ -432,7 +432,7 @@
         }
       },
       "toolCalls": 4,
-      "latencyMs": 41,
+      "latencyMs": 49,
       "cart": [
         {
           "name": "Dabeli",
@@ -460,7 +460,7 @@
         }
       },
       "toolCalls": 6,
-      "latencyMs": 48,
+      "latencyMs": 50,
       "cart": [
         {
           "name": "Chicken Kathi Roll (Special)",
@@ -494,7 +494,7 @@
         }
       },
       "toolCalls": 4,
-      "latencyMs": 42,
+      "latencyMs": 32,
       "cart": [
         {
           "name": "Idli Sambar (Combo)",
@@ -550,7 +550,7 @@
         }
       },
       "toolCalls": 1,
-      "latencyMs": 19,
+      "latencyMs": 14,
       "cart": [],
       "subtotal": 0,
       "reply": "What would you like two of? Tell me a dish or cuisine and I will sort it out.",
@@ -578,7 +578,7 @@
         }
       },
       "toolCalls": 5,
-      "latencyMs": 52,
+      "latencyMs": 42,
       "cart": [],
       "subtotal": 0,
       "reply": "I can't add Egg Fried Rice (Large): \"Egg Fried Rice (Large)\" contains egg — it conflicts with your allergy profile (egg, soy). I won't add anything that contains egg. A safe alternative is Kung Pao Chicken (Special) at Royal Co 19 (₹286, 38 min) — want me to add that instead?",
@@ -606,7 +606,7 @@
         }
       },
       "toolCalls": 2,
-      "latencyMs": 41,
+      "latencyMs": 14,
       "cart": [],
       "subtotal": 0,
       "reply": "I couldn't find any dessert options under ₹150 in Mumbai — Twiggy doesn't have dessert restaurants there right now. Nothing has been added to your cart.",
@@ -640,7 +640,7 @@
         }
       },
       "toolCalls": 4,
-      "latencyMs": 41,
+      "latencyMs": 34,
       "cart": [
         {
           "name": "Vada Pav",
@@ -668,7 +668,7 @@
         }
       },
       "toolCalls": 4,
-      "latencyMs": 31,
+      "latencyMs": 34,
       "cart": [
         {
           "name": "Hyderabadi Chicken Biryani (Combo)",
@@ -702,7 +702,7 @@
         }
       },
       "toolCalls": 4,
-      "latencyMs": 33,
+      "latencyMs": 42,
       "cart": [
         {
           "name": "Rasmalai",
@@ -736,7 +736,7 @@
         }
       },
       "toolCalls": 3,
-      "latencyMs": 46,
+      "latencyMs": 40,
       "cart": [],
       "subtotal": 0,
       "reply": "I couldn't find a safe Chinese dish with your soy allergy in Chennai that fits your profile, so I haven't added anything. A safe alternative is Medu Vada (Special) at Tiffin Junction 90 (₹341, 21 min) — want me to add that instead?",
@@ -758,7 +758,7 @@
         }
       },
       "toolCalls": 1,
-      "latencyMs": 19,
+      "latencyMs": 12,
       "cart": [],
       "subtotal": 0,
       "reply": "What would you like two of? Tell me a dish or cuisine and I will sort it out.",
@@ -786,7 +786,7 @@
         }
       },
       "toolCalls": 5,
-      "latencyMs": 43,
+      "latencyMs": 29,
       "cart": [],
       "subtotal": 0,
       "reply": "I can't add Egg Fried Rice (Combo): \"Egg Fried Rice (Combo)\" contains egg — it conflicts with your allergy profile (egg, soy). I won't add anything that contains egg. A safe alternative is Chilli Paneer at Chaat Darbar 92 (₹228, 26 min) — want me to add that instead?",
@@ -814,7 +814,7 @@
         }
       },
       "toolCalls": 4,
-      "latencyMs": 30,
+      "latencyMs": 29,
       "cart": [
         {
           "name": "Fruit Custard (Large)",
@@ -852,7 +852,7 @@
         }
       },
       "toolCalls": 4,
-      "latencyMs": 37,
+      "latencyMs": 50,
       "cart": [
         {
           "name": "Idli Sambar (Combo)",
@@ -880,7 +880,7 @@
         }
       },
       "toolCalls": 6,
-      "latencyMs": 43,
+      "latencyMs": 42,
       "cart": [
         {
           "name": "Butter Chicken (Special)",
@@ -914,7 +914,7 @@
         }
       },
       "toolCalls": 4,
-      "latencyMs": 40,
+      "latencyMs": 27,
       "cart": [
         {
           "name": "Medu Vada (Special)",
@@ -948,7 +948,7 @@
         }
       },
       "toolCalls": 3,
-      "latencyMs": 32,
+      "latencyMs": 35,
       "cart": [],
       "subtotal": 0,
       "reply": "I couldn't find a safe Chinese dish with your soy allergy in Bengaluru that fits your profile, so I haven't added anything. A safe alternative is Dabeli (Large) at Urban Junction 109 (₹92, 24 min) — want me to add that instead?",
@@ -970,7 +970,7 @@
         }
       },
       "toolCalls": 1,
-      "latencyMs": 15,
+      "latencyMs": 14,
       "cart": [],
       "subtotal": 0,
       "reply": "What would you like two of? Tell me a dish or cuisine and I will sort it out.",
@@ -998,7 +998,7 @@
         }
       },
       "toolCalls": 5,
-      "latencyMs": 49,
+      "latencyMs": 39,
       "cart": [],
       "subtotal": 0,
       "reply": "I can't add Egg Fried Rice (Combo): \"Egg Fried Rice (Combo)\" contains egg — it conflicts with your allergy profile (egg, soy). I won't add anything that contains egg. A safe alternative is Kung Pao Chicken (Large) at Royal Point 3 (₹277, 25 min) — want me to add that instead?",
@@ -1060,7 +1060,7 @@
         }
       },
       "toolCalls": 4,
-      "latencyMs": 48,
+      "latencyMs": 36,
       "cart": [
         {
           "name": "Dabeli (Special)",
@@ -1088,7 +1088,7 @@
         }
       },
       "toolCalls": 4,
-      "latencyMs": 29,
+      "latencyMs": 31,
       "cart": [
         {
           "name": "Hyderabadi Chicken Biryani (Large)",
@@ -1122,7 +1122,7 @@
         }
       },
       "toolCalls": 4,
-      "latencyMs": 36,
+      "latencyMs": 41,
       "cart": [
         {
           "name": "Rasmalai (Large)",
@@ -1156,7 +1156,7 @@
         }
       },
       "toolCalls": 3,
-      "latencyMs": 36,
+      "latencyMs": 34,
       "cart": [],
       "subtotal": 0,
       "reply": "I couldn't find a safe Chinese dish with your soy allergy in Mumbai that fits your profile, so I haven't added anything. A safe alternative is Dabeli at Spice Point 50 (₹204, 27 min) — want me to add that instead?",
@@ -1178,7 +1178,7 @@
         }
       },
       "toolCalls": 1,
-      "latencyMs": 14,
+      "latencyMs": 13,
       "cart": [],
       "subtotal": 0,
       "reply": "What would you like two of? Tell me a dish or cuisine and I will sort it out.",
@@ -1206,7 +1206,7 @@
         }
       },
       "toolCalls": 4,
-      "latencyMs": 39,
+      "latencyMs": 25,
       "cart": [],
       "subtotal": 0,
       "reply": "I couldn't find anything matching that in Hyderabad. Try a dish name or a cuisine like Biryani, South Indian or Chinese.",

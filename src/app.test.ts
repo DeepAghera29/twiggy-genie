@@ -43,12 +43,14 @@ async function api(
   path: string,
   token: string | null = null,
   body?: unknown,
+  extraHeaders: Record<string, string> = {},
 ): Promise<{ status: number; body: any; headers: Headers }> {
   const res = await fetch(base + path, {
     method,
     headers: {
       'Content-Type': 'application/json',
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...extraHeaders,
     },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
@@ -519,6 +521,10 @@ describe('MCP server at /mcp over real Streamable HTTP', () => {
     expect(byName.has('update_cart_item')).toBe(true);
     expect(byName.has('clear_cart')).toBe(true);
     expect(byName.has('get_profile')).toBe(true);
+    // Bonus helpers: time/weather suggestions and group orders.
+    expect(byName.has('get_suggestions')).toBe(true);
+    expect(byName.has('create_group_order')).toBe(true);
+    expect(byName.has('get_group_order')).toBe(true);
 
     const addProps = (byName.get('add_to_cart')!.inputSchema as any).properties;
     expect(addProps.dish_id).toBeDefined();
@@ -1042,5 +1048,332 @@ describe('Genie agent over POST /api/chat (streaming SSE, real MCP tools)', () =
     });
     expect(res.status).toBe(403);
     expect(res.body.error).toBe('forbidden');
+  });
+});
+
+// ---------------------------------------------------------------------------- bonus: suggestions + group orders
+
+describe('Bonus REST API — weather/time suggestions and shared-link group orders', () => {
+  it('serves profile-safe suggestions for the requested meal slot and weather hint', async () => {
+    expect((await api('GET', '/api/suggestions')).status).toBe(401);
+
+    const token = await evalToken({ diet: 'veg', allergens: ['peanut'], city: 'Bengaluru', budget: 500 });
+    const res = await api(
+      'GET',
+      '/api/suggestions?occasion=dinner&weather_hint=rain&budget=400',
+      token,
+    );
+    expect(res.status).toBe(200);
+    expect(res.body.city).toBe('Bengaluru');
+    expect(res.body.meal.slot).toBe('dinner');
+    expect(res.body.meal.overridden).toBe(true);
+    expect(res.body.weather.effective_condition).toBe('rain');
+    expect(res.body.weather.overridden).toBe(true);
+    expect(res.body.headline).toMatch(/rainy/i);
+    expect(res.body.headline).toMatch(/under ₹400/);
+    expect(res.body.safe_note).toMatch(/peanut/);
+    expect(Array.isArray(res.body.suggestions)).toBe(true);
+    expect(res.body.suggestions.length).toBeGreaterThan(0);
+    expect(res.body.suggestions.length).toBeLessThanOrEqual(3);
+    const restaurants = new Set<string>();
+    for (const s of res.body.suggestions) {
+      expect(s.safe).toBe(true);
+      expect(s.price).toBeLessThanOrEqual(400);
+      expect(s.restaurant.is_open).toBe(true);
+      expect(s.why).toMatch(/rainy day/i);
+      expect(s.veg_type).toBe('veg');
+      expect(s.allergens ?? []).not.toContain('peanut');
+      restaurants.add(s.restaurant.id);
+    }
+    expect(restaurants.size).toBe(res.body.suggestions.length);
+
+    // Time-zone-aware slot selection from an explicit instant (02:00Z = 07:30 IST).
+    const breakfast = await api(
+      'GET',
+      '/api/suggestions?at=2026-12-23T02:00:00.000Z&weather_hint=clear',
+      token,
+    );
+    expect(breakfast.status).toBe(200);
+    expect(breakfast.body.time).toMatchObject({ slot: 'breakfast', hour: 7, minute: 30 });
+
+    // Different users get different profiles: non-veg user can be offered non-veg dishes.
+    const nonvegToken = await evalToken({ diet: 'nonveg', allergens: [], city: 'Delhi' });
+    const nonveg = await api('GET', '/api/suggestions?occasion=dinner&weather_hint=cold', nonvegToken);
+    expect(nonveg.status).toBe(200);
+    expect(nonveg.body.city).toBe('Delhi');
+    expect(nonveg.body.weather.effective_condition).toBe('cold');
+    expect(nonveg.body.suggestions.length).toBeGreaterThan(0);
+
+    const invalid = await api('GET', '/api/suggestions?occasion=brunch', token);
+    expect(invalid.status).toBe(400);
+    expect(invalid.body.error).toBe('VALIDATION_ERROR');
+    const invalidAt = await api('GET', '/api/suggestions?at=not-a-date', token);
+    expect(invalidAt.status).toBe(400);
+  });
+
+  it('runs a shared-link group order over REST with guest profiles and host-only checkout', async () => {
+    const hostToken = await evalToken({ diet: 'veg', allergens: ['peanut'], city: 'Bengaluru' });
+    const otherToken = await evalToken({ diet: 'veg', allergens: [], city: 'Bengaluru' });
+
+    // Auth and closed-restaurant validation.
+    expect((await api('POST', '/api/groups', null, { restaurant_id: 'R001' })).status).toBe(401);
+    const closed = await api('POST', '/api/groups', hostToken, { restaurant_id: 'R013' });
+    expect(closed.status).toBe(409);
+    expect(closed.body.error).toBe('RESTAURANT_CLOSED');
+
+    const created = await api('POST', '/api/groups', hostToken, { restaurant_id: 'R001' });
+    expect(created.status).toBe(201);
+    const code = created.body.code as string;
+    expect(code).toMatch(/^[A-Z2-9]{6}$/);
+    expect(created.body.share_path).toBe(`/?group=${code}`);
+    expect(created.body.viewer).toMatchObject({ is_host: true });
+    expect(created.body.group).toMatchObject({
+      code,
+      status: 'OPEN',
+      restaurant: { id: 'R001', name: 'Chaat Hub 1' },
+    });
+
+    // The share link's public reads need no account.
+    const publicView = await api('GET', `/api/groups/${code}`);
+    expect(publicView.status).toBe(200);
+    expect(publicView.body.viewer).toBeNull();
+    expect(publicView.body.group.members).toHaveLength(1);
+    const publicMenu = await api('GET', `/api/groups/${code}/menu`);
+    expect(publicMenu.status).toBe(200);
+    expect(publicMenu.body.menu.count).toBe(25);
+
+    // A friend joins from the shared link with a guest token, not a Twiggy account.
+    const joined = await api('POST', `/api/groups/${code}/join`, null, {
+      name: 'Ravi',
+      diet: 'veg',
+      allergens: ['peanut'],
+    });
+    expect(joined.status).toBe(201);
+    const guestToken = joined.body.member_token as string;
+    expect(guestToken).toBeTruthy();
+    expect(joined.body.member).toMatchObject({ name: 'Ravi', diet: 'veg', allergens: ['peanut'], is_host: false });
+
+    const memberHeaders = { 'x-group-member-token': guestToken };
+    const noActor = await api('POST', `/api/groups/${code}/items`, null, { dish_id: 'D0001' });
+    expect(noActor.status).toBe(401);
+    expect(noActor.body.error).toBe('GROUP_MEMBER_REQUIRED');
+
+    const added = await api(
+      'POST',
+      `/api/groups/${code}/items`,
+      null,
+      { dish_id: 'D0001', quantity: 2 },
+      memberHeaders,
+    );
+    expect(added.status).toBe(201);
+    expect(added.body.item).toMatchObject({
+      dish_id: 'D0001',
+      name: 'Mysore Masala Dosa',
+      quantity: 2,
+      line_total: 686,
+      member_name: 'Ravi',
+    });
+    const guestItemId = added.body.item.id as string;
+
+    // Ravi's own profile blocks peanut and non-veg dishes even though the host is different.
+    const peanutBlocked = await api(
+      'POST',
+      `/api/groups/${code}/items`,
+      null,
+      { dish_id: 'D0010' },
+      memberHeaders,
+    );
+    expect(peanutBlocked.status).toBe(422);
+    expect(peanutBlocked.body.error).toBe('GUARDRAIL_BLOCKED');
+    expect(peanutBlocked.body.details.violations[0]).toMatchObject({ code: 'allergen', allergen: 'peanut' });
+
+    const dietBlocked = await api(
+      'POST',
+      `/api/groups/${code}/items`,
+      null,
+      { dish_id: 'D0002' },
+      memberHeaders,
+    );
+    expect(dietBlocked.status).toBe(422);
+    expect(dietBlocked.body.error).toBe('GUARDRAIL_BLOCKED');
+    expect(dietBlocked.body.details.violations[0]).toMatchObject({ code: 'diet' });
+
+    // Host adds an item using the normal bearer token.
+    const hostAdded = await api('POST', `/api/groups/${code}/items`, hostToken, {
+      dish_id: 'D0005',
+      quantity: 1,
+    });
+    expect(hostAdded.status).toBe(201);
+    expect(hostAdded.body.item.member_name).not.toBe('Ravi');
+    expect(hostAdded.body.group.summary.subtotal).toBe(686 + 286);
+
+    // Host-only checkout.
+    const guestPreview = await api('POST', `/api/groups/${code}/preview`, null, undefined, memberHeaders);
+    expect(guestPreview.status).toBe(401);
+    const otherPreview = await api('POST', `/api/groups/${code}/preview`, otherToken);
+    expect(otherPreview.status).toBe(403);
+    expect(otherPreview.body.error).toBe('GROUP_HOST_ONLY');
+
+    const preview = await api('POST', `/api/groups/${code}/preview`, hostToken);
+    expect(preview.status).toBe(200);
+    expect(preview.body.subtotal).toBe(972);
+    expect(preview.body.requires_extra_confirmation).toBe(false);
+    expect(preview.body.total).toBe(preview.body.subtotal + preview.body.delivery_fee + preview.body.taxes);
+    expect(preview.body.eta_minutes).toBeGreaterThan(0);
+    const staleConfirmation = preview.body.confirmation_id as string;
+
+    // Ravi edits his own item; the host's old confirmation must be rejected.
+    const edited = await api(
+      'PATCH',
+      `/api/groups/${code}/items/${guestItemId}`,
+      null,
+      { quantity: 3 },
+      memberHeaders,
+    );
+    expect(edited.status).toBe(200);
+    expect(edited.body.group.summary.subtotal).toBe(343 * 3 + 286);
+
+    const stale = await api('POST', `/api/groups/${code}/place`, hostToken, {
+      confirmation_id: staleConfirmation,
+    });
+    expect(stale.status).toBe(409);
+    expect(stale.body.error).toBe('ITEMS_CHANGED');
+
+    const fresh = await api('POST', `/api/groups/${code}/preview`, hostToken);
+    expect(fresh.status).toBe(200);
+    expect(fresh.body.subtotal).toBe(343 * 3 + 286);
+
+    const otherPlace = await api('POST', `/api/groups/${code}/place`, otherToken, {
+      confirmation_id: fresh.body.confirmation_id,
+    });
+    expect(otherPlace.status).toBe(403);
+    expect(otherPlace.body.error).toBe('GROUP_HOST_ONLY');
+
+    const placed = await api('POST', `/api/groups/${code}/place`, hostToken, {
+      confirmation_id: fresh.body.confirmation_id,
+    });
+    expect(placed.status).toBe(201);
+    expect(placed.body.order).toMatchObject({ status: 'PLACED', restaurant: { id: 'R001' } });
+    expect(placed.body.group.status).toBe('ORDERED');
+    expect(placed.body.order.items).toHaveLength(2);
+
+    const afterOrder = await api('GET', `/api/groups/${code}`);
+    expect(afterOrder.body.group.order.id).toBe(placed.body.order.id);
+    const lateAdd = await api(
+      'POST',
+      `/api/groups/${code}/items`,
+      null,
+      { dish_id: 'D0005' },
+      memberHeaders,
+    );
+    expect(lateAdd.status).toBe(409);
+    expect(lateAdd.body.error).toBe('GROUP_CLOSED');
+
+    // Above ₹2,000 requires the explicit REST flag too.
+    const big = await api('POST', '/api/groups', hostToken, { restaurant_id: 'R001' });
+    const bigCode = big.body.code as string;
+    await api('POST', `/api/groups/${bigCode}/items`, hostToken, { dish_id: 'D0001', quantity: 6 });
+    const bigPreview = await api('POST', `/api/groups/${bigCode}/preview`, hostToken);
+    expect(bigPreview.status).toBe(200);
+    expect(bigPreview.body.subtotal).toBe(2058);
+    expect(bigPreview.body.requires_extra_confirmation).toBe(true);
+    const blocked = await api('POST', `/api/groups/${bigCode}/place`, hostToken, {
+      confirmation_id: bigPreview.body.confirmation_id,
+    });
+    expect(blocked.status).toBe(422);
+    expect(blocked.body.error).toBe('EXTRA_CONFIRMATION_REQUIRED');
+    const confirmed = await api('POST', `/api/groups/${bigCode}/place`, hostToken, {
+      confirmation_id: bigPreview.body.confirmation_id,
+      confirm_above_2000: true,
+    });
+    expect(confirmed.status).toBe(201);
+    expect(confirmed.body.order.subtotal).toBe(2058);
+
+    // Cancelling an open group is host-only and closes it to further joins/items.
+    const cancelMe = await api('POST', '/api/groups', hostToken, { restaurant_id: 'R001' });
+    const cancelCode = cancelMe.body.code as string;
+    const guestCancel = await api('POST', `/api/groups/${cancelCode}/cancel`, otherToken);
+    expect(guestCancel.status).toBe(403);
+    const cancelled = await api('POST', `/api/groups/${cancelCode}/cancel`, hostToken);
+    expect(cancelled.status).toBe(200);
+    expect(cancelled.body.group.status).toBe('CANCELLED');
+    const joinClosed = await api('POST', `/api/groups/${cancelCode}/join`, null, { name: 'Late' });
+    expect(joinClosed.status).toBe(409);
+    expect(joinClosed.body.error).toBe('GROUP_CLOSED');
+  });
+
+  it('exposes the bonus tools over MCP and routes Genie chat through them', async () => {
+    const token = await evalToken({ diet: 'veg', allergens: ['peanut'], city: 'Bengaluru' });
+    const client = await connect(token);
+
+    const suggestions = await call(client, 'get_suggestions', {
+      occasion: 'dinner',
+      weather_hint: 'rain',
+    });
+    expect(suggestions.isError).toBe(false);
+    expect(suggestions.text).toMatch(/Rainy/i);
+    expect(suggestions.data.weather.effective_condition).toBe('rain');
+    expect(suggestions.data.suggestions.length).toBeGreaterThan(0);
+    for (const s of suggestions.data.suggestions) {
+      expect(s.safe).toBe(true);
+      expect(s.veg_type).toBe('veg');
+    }
+
+    const group = await call(client, 'create_group_order', { restaurant_id: 'R001' });
+    expect(group.isError).toBe(false);
+    expect(group.data.code).toMatch(/^[A-Z2-9]{6}$/);
+    expect(group.data.share_path).toContain(group.data.code);
+    expect(group.data.group.members).toHaveLength(1);
+    const status = await call(client, 'get_group_order', { code: group.data.code });
+    expect(status.isError).toBe(false);
+    expect(status.data.group.code).toBe(group.data.code);
+    expect(status.data.group.members[0].is_host).toBe(true);
+
+    const closedGroup = await call(client, 'create_group_order', { restaurant_id: 'R013' });
+    expect(closedGroup.isError).toBe(true);
+    expect(closedGroup.text).toMatch(/RESTAURANT_CLOSED/);
+    const badSuggestionInput = await call(client, 'get_suggestions', { occasion: 'brunch' });
+    expect(badSuggestionInput.isError).toBe(true);
+
+    // Genie chat: weather/time suggestion → asks before adding → previews → places after yes.
+    const first = await chat(token, 'What should I eat for dinner? It is raining outside.');
+    expect(first.status).toBe(200);
+    expect(toolNames(first)).toContain('get_suggestions');
+    expect(first.text).toMatch(/rainy/i);
+    expect(first.previews).toHaveLength(0);
+    expect(first.orders).toHaveLength(0);
+    expect(first.pending).toContain('clarify');
+    expect(first.sessionId).toBeTruthy();
+
+    const second = await chat(token, 'yes', first.sessionId!);
+    expect(second.status).toBe(200);
+    expect(toolNames(second)).toEqual(expect.arrayContaining(['add_to_cart', 'preview_order']));
+    expect(second.previews).toHaveLength(1);
+    expect(second.previews[0].requires_extra_confirmation).toBe(false);
+    expect(second.orders).toHaveLength(0);
+    expect(second.pending).toContain('confirm_order');
+
+    const third = await chat(token, 'yes', first.sessionId!);
+    expect(third.status).toBe(200);
+    expect(third.orders).toHaveLength(1);
+    expect(third.orders[0].status).toBe('PLACED');
+
+    // Genie chat: group order asks which restaurant, then starts the shared link on the follow-up.
+    const groupToken = await evalToken({ diet: 'veg', allergens: [], city: 'Bengaluru' });
+    const ask = await chat(groupToken, 'start a group order');
+    expect(ask.status).toBe(200);
+    expect(ask.pending).toContain('clarify');
+    expect(ask.text).toMatch(/which restaurant/i);
+
+    const followUp = await chat(groupToken, 'Biryani', ask.sessionId!);
+    expect(followUp.status).toBe(200);
+    expect(toolNames(followUp)).toEqual(expect.arrayContaining(['search_restaurants', 'create_group_order']));
+    expect(followUp.events.some((ev) => ev.type === 'group')).toBe(true);
+    expect(followUp.text).toMatch(/Group order started/i);
+    expect(followUp.text).toMatch(/\?group=[A-Z2-9]{6}/);
+
+    const groupEvent = followUp.events.find((ev) => ev.type === 'group')!;
+    expect(groupEvent.group.code).toMatch(/^[A-Z2-9]{6}$/);
+    expect(groupEvent.share_path).toBe(`/?group=${groupEvent.group.code}`);
   });
 });

@@ -29,6 +29,7 @@ export type AgentEvent =
   | { type: 'cart'; cart: unknown }
   | { type: 'preview'; preview: unknown }
   | { type: 'order'; order: unknown }
+  | { type: 'group'; group: unknown; share_path: string }
   | { type: 'pending'; kind: string | null; question?: string }
   | { type: 'done'; tool_calls: number; latency_ms: number }
   | { type: 'error'; message: string };
@@ -64,6 +65,19 @@ function summarize(name: string, result: Record<string, unknown>): string {
     }
     case 'get_profile':
       return 'Profile loaded';
+    case 'get_suggestions': {
+      const list = result.suggestions as Array<{ dish_name?: string; restaurant?: { name?: string } }> | undefined;
+      const weather = result.weather as { label?: string; effective_label?: string } | undefined;
+      const meal = result.meal as { label?: string } | undefined;
+      const condition = weather?.effective_label ?? weather?.label ?? '';
+      return `${list?.length ?? 0} suggestion(s) for ${[condition, meal?.label].filter(Boolean).join(' ')}`;
+    }
+    case 'create_group_order':
+      return `Group ${String(result.code ?? '')} started at ${String((result.group as { restaurant?: { name?: string } } | undefined)?.restaurant?.name ?? '')}`;
+    case 'get_group_order': {
+      const group = result.group as { code?: string; status?: string; summary?: { item_count?: number } } | undefined;
+      return `Group ${group?.code ?? ''}: ${group?.summary?.item_count ?? 0} item(s), ${group?.status ?? ''}`;
+    }
     default:
       return 'ok';
   }

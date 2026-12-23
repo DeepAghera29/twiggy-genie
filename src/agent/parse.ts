@@ -6,6 +6,9 @@ export interface SwapRequest {
   to: string | null;
 }
 
+export type MealSlotArg = 'breakfast' | 'lunch' | 'snack' | 'dinner' | 'late_night';
+export type WeatherHintArg = 'rain' | 'hot' | 'cold' | 'clear' | 'cloudy';
+
 export interface ParsedRequest {
   raw: string;
   normalized: string;
@@ -32,6 +35,11 @@ export interface ParsedRequest {
   cancel: boolean;
   greet: boolean;
   light: boolean;
+  suggestions: boolean;
+  suggestionSlot: MealSlotArg | null;
+  weatherHint: WeatherHintArg | null;
+  group: boolean;
+  groupRestaurantId: string | null;
 }
 
 const WORD_NUMBERS: Record<string, number> = {
@@ -252,6 +260,59 @@ export function parseRequest(raw: string, dishNames: string[] = []): ParsedReque
   const cancel = /\bcancel\s+(my\s+|the\s+)?order\b/.test(text);
   const greet = /^(hi|hello|hey|namaste|hola|good (morning|afternoon|evening))\b/.test(text) && text.length <= 24;
 
+  // Group ordering via a shared link: "start a group order at R001 / from Biryani Palace".
+  const group =
+    /\b(group order|group cart|group link|shared link|shared cart|order together|split (?:the )?(?:bill|order)|order with friends)\b/.test(
+      text,
+    ) || (/\bfriends\b/.test(text) && /\border\b/.test(text));
+  const groupRestaurantId = /\b(R\d{3})\b/i.exec(raw)?.[1]?.toUpperCase() ?? null;
+
+  // Time-of-day + weather suggestions.
+  let suggestionSlot: MealSlotArg | null = null;
+  if (/\b(breakfast|morning)\b/.test(text)) suggestionSlot = 'breakfast';
+  else if (/\blunch\b/.test(text)) suggestionSlot = 'lunch';
+  else if (/\b(late[- ]night|midnight)\b/.test(text)) suggestionSlot = 'late_night';
+  else if (/\b(snack|evening)\b/.test(text)) suggestionSlot = 'snack';
+  else if (/\bdinner\b/.test(text)) suggestionSlot = 'dinner';
+
+  let weatherHint: WeatherHintArg | null = null;
+  if (/\b(rain|raining|rainy|drizzle|drizzling|monsoon|storm|stormy|barish|baarish)\b/.test(text)) {
+    weatherHint = 'rain';
+  } else if (/\b(hot outside|hot weather|scorching|heatwave|heat wave|humid|garmi)\b/.test(text)) {
+    weatherHint = 'hot';
+  } else if (/\b(cold outside|cold weather|chilly|freezing|sardi)\b/.test(text)) {
+    weatherHint = 'cold';
+  } else if (/\b(cloudy|overcast)\b/.test(text)) {
+    weatherHint = 'cloudy';
+  } else if (/\b(clear sky|sunny|pleasant)\b/.test(text)) {
+    weatherHint = 'clear';
+  }
+
+  const suggestionCue =
+    /\b(what should i (eat|order|have)|what to eat|what'?s good|whats good|suggest (?:me )?(?:something|what|a meal|some)?|suggestions?|meal ideas?|food ideas?|ideas for|weather|what'?s the weather|hungry|time of day|meal time)\b/.test(
+      text,
+    );
+  const hasSpecificFood =
+    dishQuery !== null ||
+    cuisine !== null ||
+    category !== null ||
+    restaurantQuery !== null ||
+    allergens.length > 0 ||
+    diet !== null;
+  const suggestions =
+    !group &&
+    !yes &&
+    !no &&
+    !clear &&
+    !usual &&
+    !track &&
+    !cancel &&
+    quantityTarget === null &&
+    (suggestionCue || suggestionSlot !== null || weatherHint !== null) &&
+    !hasSpecificFood && 
+    dishQuery === null &&
+    !/\bswap|replace|switch\b/.test(text);
+
   const hasAnyConstraint =
     dishQuery !== null ||
     cuisine !== null ||
@@ -262,13 +323,16 @@ export function parseRequest(raw: string, dishNames: string[] = []): ParsedReque
     spiceMin !== null ||
     spiceMax !== null ||
     allergens.length > 0 ||
-    diet !== null;
+    diet !== null ||
+    group;
 
   const ambiguous =
     !clear &&
     !usual &&
     !track &&
     !cancel &&
+    !group &&
+    !suggestions &&
     !swap &&
     !yes &&
     !no &&
@@ -302,5 +366,10 @@ export function parseRequest(raw: string, dishNames: string[] = []): ParsedReque
     cancel,
     greet,
     light,
+    suggestions,
+    suggestionSlot,
+    weatherHint,
+    group,
+    groupRestaurantId,
   };
 }

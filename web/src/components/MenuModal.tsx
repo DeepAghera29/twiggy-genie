@@ -11,6 +11,7 @@ import {
   IconShield,
   IconSliders,
   IconStar,
+  IconUsers,
   IconX,
 } from './icons';
 import { AllergenChips, CloseButton, Overlay, SpiceMeter, VegMark } from './ui';
@@ -23,6 +24,7 @@ export default function MenuModal({
   onAdd,
   onQty,
   onOpenCart,
+  onStartGroup,
 }: {
   token: string;
   restaurantId: string;
@@ -31,6 +33,7 @@ export default function MenuModal({
   onAdd: (dishId: string, quantity?: number) => Promise<boolean>;
   onQty: (dishId: string, quantity: number) => Promise<void>;
   onOpenCart: () => void;
+  onStartGroup?: (restaurantId: string) => void;
 }) {
   const [data, setData] = useState<MenuResult | null>(null);
   const [loading, setLoading] = useState(true);
@@ -317,6 +320,18 @@ export default function MenuModal({
                 )}
               </span>
               <div className="menu-foot-actions">
+                {onStartGroup && restaurant.is_open && (
+                  <button
+                    type="button"
+                    className="btn btn-soft btn-sm"
+                    onClick={() => {
+                      onClose();
+                      onStartGroup(restaurantId);
+                    }}
+                  >
+                    <IconUsers size={15} /> Start group order
+                  </button>
+                )}
                 <button type="button" className="btn btn-ghost-dark btn-sm" onClick={onClose}>
                   Keep browsing
                 </button>

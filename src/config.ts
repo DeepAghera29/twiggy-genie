@@ -30,6 +30,9 @@ export const config = {
   dbPath: process.env.DB_PATH ?? 'data/twiggy.db',
   orderStageMs: Number(process.env.ORDER_STAGE_MS ?? 4000),
   streamDelayMs: Number(process.env.STREAM_DELAY_MS ?? 8),
+  weatherEnabled: !['0', 'false', 'off', 'no'].includes((process.env.WEATHER_ENABLED ?? 'true').toLowerCase()),
+  weatherTtlMs: Number(process.env.WEATHER_TTL_MS ?? 10 * 60 * 1000),
+  weatherTimeoutMs: Number(process.env.WEATHER_TIMEOUT_MS ?? 2500),
   llm: {
     baseUrl: process.env.LLM_BASE_URL ?? '',
     apiKey: process.env.LLM_API_KEY ?? '',

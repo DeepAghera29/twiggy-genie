@@ -211,3 +211,204 @@ export const profileOutputSchema = z.object({
     items: z.array(z.object({ dish_id: z.string(), name: z.string(), quantity: z.number() })),
   }),
 });
+
+// ---------------------------------------------------------------- weather / time-of-day suggestions
+
+export const weatherConditionSchema = z.enum([
+  'clear',
+  'cloudy',
+  'rain',
+  'drizzle',
+  'thunderstorm',
+  'fog',
+  'snow',
+  'hot',
+  'cold',
+]);
+
+export const suggestionsInputSchema = z.object({
+  occasion: z
+    .enum(['breakfast', 'lunch', 'snack', 'dinner', 'late_night'])
+    .optional()
+    .describe('Meal to suggest for. Defaults to the current time of day in India (IST).'),
+  weather_hint: z
+    .enum(['rain', 'hot', 'cold', 'clear', 'cloudy'])
+    .optional()
+    .describe('What the weather feels like to the user, e.g. rain or hot. Defaults to live weather for their city.'),
+  budget: z
+    .number()
+    .min(30)
+    .max(100000)
+    .optional()
+    .describe('Optional per-dish budget in rupees; suggestions above it are filtered out.'),
+});
+
+export const suggestionRestaurantSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  cuisine: z.string(),
+  rating: z.number(),
+  eta_minutes: z.number(),
+  delivery_fee: z.number(),
+  is_open: z.boolean(),
+});
+
+export const suggestionItemSchema = z.object({
+  dish_id: z.string(),
+  dish_name: z.string(),
+  price: z.number(),
+  veg_type: vegTypeSchema,
+  spice_level: z.number(),
+  safe: z.boolean(),
+  eta_minutes: z.number(),
+  rating: z.number(),
+  why: z.string(),
+  tags: z.array(z.string()),
+  restaurant: suggestionRestaurantSchema,
+});
+
+export const suggestionsOutputSchema = z.object({
+  generated_at: z.string(),
+  city: z.string(),
+  time: z.object({
+    slot: z.enum(['breakfast', 'lunch', 'snack', 'dinner', 'late_night']),
+    label: z.string(),
+    greeting: z.string(),
+    emoji: z.string(),
+    tagline: z.string(),
+    hour: z.number(),
+    minute: z.number(),
+    is_late_night: z.boolean(),
+  }),
+  weather: z.object({
+    condition: weatherConditionSchema,
+    label: z.string(),
+    emoji: z.string(),
+    temp_c: z.number(),
+    description: z.string(),
+    source: z.enum(['live', 'simulated']),
+    city: z.string(),
+    fetched_at: z.string(),
+    advice: z.string(),
+    effective_condition: weatherConditionSchema,
+    effective_label: z.string(),
+    effective_emoji: z.string(),
+    overridden: z.boolean(),
+    effective_advice: z.string(),
+  }),
+  meal: z.object({
+    slot: z.enum(['breakfast', 'lunch', 'snack', 'dinner', 'late_night']),
+    label: z.string(),
+    emoji: z.string(),
+    tagline: z.string(),
+    overridden: z.boolean(),
+  }),
+  headline: z.string(),
+  tips: z.array(z.string()),
+  safe_note: z.string(),
+  suggestions: z.array(suggestionItemSchema),
+});
+
+// ---------------------------------------------------------------- group orders
+
+export const groupMemberViewSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  diet: dietSchema,
+  allergens: z.array(allergenSchema),
+  is_host: z.boolean(),
+  joined_at: z.string(),
+  item_count: z.number(),
+  subtotal: z.number(),
+});
+
+export const groupItemViewSchema = z.object({
+  id: z.string(),
+  dish_id: z.string(),
+  name: z.string(),
+  quantity: z.number(),
+  unit_price: z.number(),
+  line_total: z.number(),
+  veg_type: vegTypeSchema,
+  jain_friendly: z.boolean(),
+  spice_level: z.number(),
+  allergens: z.array(allergenSchema),
+  member_id: z.string(),
+  member_name: z.string(),
+  added_at: z.string(),
+});
+
+export const groupViewSchema = z.object({
+  id: z.string(),
+  code: z.string(),
+  status: z.enum(['OPEN', 'ORDERED', 'CANCELLED']),
+  restaurant: z.object({
+    id: z.string(),
+    name: z.string(),
+    city: z.string(),
+    cuisine: z.string(),
+    rating: z.number(),
+    is_open: z.boolean(),
+    open_hours: z.string(),
+    price_band: z.number(),
+    eta_minutes: z.number(),
+    delivery_fee: z.number(),
+    description: z.string(),
+    description_flagged: z.boolean(),
+  }),
+  host_name: z.string(),
+  share_path: z.string(),
+  created_at: z.string(),
+  updated_at: z.string(),
+  members: z.array(groupMemberViewSchema),
+  items: z.array(groupItemViewSchema),
+  summary: z.object({
+    item_count: z.number(),
+    line_count: z.number(),
+    subtotal: z.number(),
+    delivery_fee: z.number(),
+    taxes: z.number(),
+    total: z.number(),
+    eta_minutes: z.number().nullable(),
+    per_member: z.array(
+      z.object({
+        member_id: z.string(),
+        name: z.string(),
+        item_count: z.number(),
+        subtotal: z.number(),
+      }),
+    ),
+  }),
+  order: z
+    .object({
+      id: z.string(),
+      status: z.string(),
+      eta_minutes: z.number(),
+      total: z.number(),
+      placed_at: z.string(),
+    })
+    .nullable(),
+  is_open_for_items: z.boolean(),
+});
+
+export const createGroupOrderInputSchema = z.object({
+  restaurant_id: z
+    .string()
+    .describe('Restaurant id such as R001. The group order and all friends share this restaurant.'),
+});
+
+export const createGroupOrderOutputSchema = z.object({
+  code: z.string(),
+  share_path: z.string(),
+  message: z.string(),
+  group: groupViewSchema,
+});
+
+export const groupOrderStatusInputSchema = z.object({
+  code: z.string().describe('Group order share code, e.g. K7M2QX.'),
+});
+
+export const groupOrderStatusOutputSchema = z.object({
+  group: groupViewSchema,
+  share_path: z.string(),
+});

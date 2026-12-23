@@ -21,6 +21,7 @@ export default defineConfig({
       AUTH_SECRET: 'test-secret-do-not-use-in-prod',
       STREAM_DELAY_MS: '0',
       ORDER_STAGE_MS: '60000',
+      WEATHER_ENABLED: 'false',
     },
   },
 });

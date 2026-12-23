@@ -269,6 +269,7 @@ export async function runAgent(input: RunAgentInput): Promise<RunAgentOutput> {
 
   // ------------------------------------------------------------------ clarify follow-up
   const priorClarify = state.clarify;
+  const groupFollowUp = priorClarify?.groupTarget === true;
   let carryQty: number | null = priorClarify?.quantityTarget ?? null;
   if (priorClarify) {
     if (priorClarify.suggestion && parsed.yes) {
@@ -303,6 +304,114 @@ export async function runAgent(input: RunAgentInput): Promise<RunAgentOutput> {
     const res = await tools.call<{ cart: CartView }>('clear_cart', {});
     emit({ type: 'cart', cart: res.cart });
     return { state, reply: await chunkedSpeak('Done — your cart is now empty.') };
+  }
+
+  // ------------------------------------------------------------------ time-of-day / weather suggestions
+  if (parsed.suggestions) {
+    try {
+      const res = await tools.call<{
+        headline: string;
+        safe_note: string;
+        tips: string[];
+        suggestions: Array<{
+          dish_id: string;
+          dish_name: string;
+          price: number;
+          spice_level: number;
+          eta_minutes: number;
+          why: string;
+          restaurant: { id: string; name: string; cuisine: string; rating: number };
+        }>;
+      }>('get_suggestions', {
+        occasion: parsed.suggestionSlot ?? undefined,
+        weather_hint: parsed.weatherHint ?? undefined,
+        budget: parsed.budget ?? undefined,
+      });
+      delete state.pending;
+      const picks = res.suggestions;
+      if (picks.length === 0) {
+        return { state, reply: await chunkedSpeak(`${res.headline} ${res.safe_note}`) };
+      }
+      const top = picks[0];
+      const lines = picks
+        .map(
+          (s, i) =>
+            `${i + 1}. ${s.dish_name} at ${s.restaurant.name} — ${formatRupees(s.price)}, spice ${s.spice_level}/5, ~${s.eta_minutes} min. ${s.why}`,
+        )
+        .join('\n');
+      const question = `Want me to add 1 × ${top.dish_name} from ${top.restaurant.name}?`;
+      state.clarify = {
+        question,
+        suggestion: { dishId: top.dish_id, quantity: 1, name: top.dish_name },
+      };
+      emit({ type: 'pending', kind: 'clarify', question });
+      return {
+        state,
+        reply: await chunkedSpeak(
+          `${res.headline}\n${lines}\n${res.safe_note} ${question} Reply "yes" to add it — I'll show a preview before placing anything — or tell me another dish.`,
+        ),
+      };
+    } catch (err) {
+      return {
+        state,
+        reply: await chunkedSpeak(
+          `I couldn't fetch suggestions right now: ${err instanceof Error ? err.message : 'unknown error'}`,
+        ),
+      };
+    }
+  }
+
+  // ------------------------------------------------------------------ group order via shared link
+  if (parsed.group || groupFollowUp) {
+    delete state.pending;
+    let targetId = parsed.groupRestaurantId;
+    if (!targetId) {
+      const hasTarget = Boolean(parsed.restaurantQuery || parsed.dishQuery || parsed.cuisine);
+      if (!hasTarget) {
+        const question =
+          'Sure — which restaurant or cuisine should the group order be from? Tell me a restaurant name, a cuisine like Biryani, or a restaurant id like R001.';
+        state.clarify = { question, groupTarget: true };
+        emit({ type: 'pending', kind: 'clarify', question });
+        return { state, reply: await chunkedSpeak(question) };
+      }
+      const filters: Record<string, unknown> = { open_now: true, limit: 8 };
+      if (parsed.restaurantQuery) filters.query = parsed.restaurantQuery;
+      else if (parsed.dishQuery) filters.query = parsed.dishQuery;
+      else if (parsed.cuisine) filters.cuisine = parsed.cuisine;
+      const res = await tools.call<SearchResult>('search_restaurants', filters);
+      const usable = res.restaurants.find((r) => r.is_open);
+      if (!usable) {
+        return {
+          state,
+          reply: await chunkedSpeak(
+            `I couldn't find an open restaurant matching that in ${user.city}. Try a restaurant name, cuisine or id like R001.`,
+          ),
+        };
+      }
+      targetId = usable.id;
+    }
+    try {
+      const res = await tools.call<{
+        code: string;
+        share_path: string;
+        message: string;
+        group: { restaurant: { name: string }; members: Array<{ name: string }> };
+      }>('create_group_order', { restaurant_id: targetId });
+      emit({ type: 'group', group: res.group, share_path: res.share_path });
+      return {
+        state,
+        reply: await chunkedSpeak(
+          `${res.message} Friends open ${res.share_path}, join with their name plus diet/allergens, and add dishes — each item is checked against the person adding it. Only you can preview, place or cancel the combined order from the Group order screen.`,
+        ),
+      };
+    } catch (err) {
+      return {
+        state,
+        reply: await chunkedSpeak(
+          `I couldn't start the group order: ${err instanceof Error ? err.message : 'unknown error'}`,
+        ),
+      };
+    }
   }
 
   // ------------------------------------------------------------------ cancel / track
