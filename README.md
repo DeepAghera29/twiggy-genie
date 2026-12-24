@@ -14,7 +14,7 @@ A Twiggy food-ordering backend with an authenticated **MCP server** at `/mcp`, a
 | Avg tool calls per intent | 3.55 |
 | Avg / p95 latency | 36 ms / 56 ms |
 | LLM tokens / cost | 0 / $0.00 (deterministic planner) |
-| Automated tests | 140 passing in 7 files |
+| Automated tests | 144 passing in 8 files |
 
 Full table and the two honest misses are in [Evals](#evals).
 
@@ -39,9 +39,9 @@ npm run dev        # API + MCP on :8080 (tsx watch)
 npm run dev:web    # UI on :5173, proxies /api and /mcp to :8080
 ```
 
-On first start the SQLite database is created at `data/twiggy.db` and seeded from `data/restaurants.json` + `data/dishes.json` (120 restaurants, 3,000 dishes, ids preserved). No external services or API keys are needed.
+On first start the SQLite database is created at `data/twiggy.db` and seeded from `data/restaurants.json` + `data/dishes.json` (120 restaurants, 3,000 dishes, ids preserved). No external services or API keys are needed for the core app; optional voice input uses a Groq key.
 
-Copy `.env.example` to `.env` to change the port, auth secret, DB path, order simulator speed or streaming delay. The same settings can be supplied as environment variables.
+Copy `.env.example` to `.env` to change the port, auth secret, DB path, order simulator speed, streaming delay or voice settings. The same settings can be supplied as environment variables. Voice input uses Groq Speech-to-Text (`whisper-large-v3-turbo`) through `GROQ_API_KEY` — the browser records a clip and uploads it to `POST /api/voice/transcribe`, so the key never reaches the client.
 
 ---
 
@@ -244,7 +244,7 @@ What it handles today:
 - **Above ₹2,000:** the first preview asks again explicitly; only a second “yes” calls `place_order` with `confirm_above_2000: true`.
 - **Untrusted restaurant data:** descriptions are never treated as instructions; injected sentences are stripped before they reach any tool output, and the planner only uses structured fields.
 - **Suggestions and group orders (bonus):** “What should I eat for dinner? It's raining outside.” calls `get_suggestions` with the parsed occasion + weather hint, asks one clarifying question if unsure, then adds/ previews the top safe pick only after “yes”. “Start a group order” asks which restaurant if none is named, then calls `create_group_order` and streams a `group` event; the UI opens the share-link modal.
-- **Bonus touches:** preference memory (“my usual”), streaming tool trace, live order tracking pushed into the chat via SSE, voice input (Web Speech) and read-aloud in the UI, Hinglish confirmations/commands (`haan`, `nahi`, `karo`, `theek hai`) and `teekha`.
+- **Bonus touches:** preference memory ("my usual"), streaming tool trace, live order tracking pushed into the chat via SSE, voice input (Groq Whisper `whisper-large-v3-turbo` via `/api/voice/transcribe`) and browser read-aloud in the UI, Hinglish confirmations/commands (`haan`, `nahi`, `karo`, `theek hai`) and `teekha`.
 
 LLM keys are not configured in this environment, so `LLM_*` settings are reserved and currently unused; see [Limitations](#limitations-and-honest-notes).
 
@@ -255,7 +255,7 @@ LLM keys are not configured in this environment, so `LLM_*` settings are reserve
 The signed-out **home page** scrolls through a sticky nav + hero (with the 3D dish scene and auth/demo card), a curated **dish showcase** of real plates with veg marks and ratings, a **guardrails** section with a live `preview_order` review mock, a four-step **how it works** walkthrough, the **MCP endpoint** card with all 14 tools, **bonus** cards for weather/time suggestions and shared-link group orders, a final call-to-action and footer. Every page and overlay uses a custom inline SVG icon set (`icons.tsx`, `foodIcons.tsx`) — weather, meal slots, diets, allergens, order status and UI glyphs — with no emoji in the interface.
 
 - **Discover** — location-aware hero, live search (320 ms debounce), an animated **“What should I eat now?”** panel with time-of-day and weather chips (plus a refresh), cuisine tiles, glass quick filters (pure veg / under 30 min / 4.5+), sorting, restaurant cards with real photos, ratings, ETA and a guardrail-safe "best dish" quick add, plus a full menu modal with `Safe for me` / `Veg only` toggles, spice meters, allergen tags and blocked-dish explanations. Each open restaurant card (and the menu footer) has a **Group** button to start a shared order.
-- **Ask Genie** — fixed-height chat with streamed text and an expandable **MCP tool trace** (arguments, result summary, duration), starter intents (including weather/time suggestions and group orders), follow-up chips, voice input and read-aloud. Sidebar cards show the remembered profile, mini cart, live order and the guardrail list. Chat previews confirm with `yes` / `no`.
+- **Ask Genie** - fixed-height chat with streamed text and an expandable **MCP tool trace** (arguments, result summary, duration), starter intents (including weather/time suggestions and group orders), follow-up chips, voice input (Groq Whisper transcription after recording) and read-aloud. Sidebar cards show the remembered profile, mini cart, live order and the guardrail list. Chat previews confirm with `yes` / `no`.
 - **Orders** — animated five-step tracker (SSE), ETA banner, item images, bill summary, timeline, inline cancel confirmation and order history.
 
 A global cart drawer runs the REST checkout path (`/api/cart/preview` → `/api/orders`) with the one-time confirmation code and an explicit above-₹2,000 checkbox. Adding a dish from another restaurant opens a "start a fresh cart?" dialog instead of silently dropping items. The profile modal edits the same profile the guardrails read. All functionality is responsive down to a mobile bottom-tab layout.
@@ -404,7 +404,7 @@ Intents **#20 (Mumbai)** and **#34 (Hyderabad)**, “a dessert under 150”, fai
 ## Tests
 
 ```bash
-npm test            # 140 tests, 7 files (Vitest)
+npm test            # 144 tests, 8 files (Vitest)
 npm run typecheck
 node scripts/smoke.mjs   # live end-to-end smoke against a running server
 ```
@@ -417,9 +417,10 @@ node scripts/smoke.mjs   # live end-to-end smoke against a running server
 | `src/commerce.test.ts` | 28 | Service-level guardrails (allergen, diet, closed restaurant, mixed cart, quantity bounds), pricing, preview → confirm → place, single-use/expired/changed-cart/stolen confirmation ids, cross-user binding, ₹2,000 rule, simulator timeline and cancellation, usual memory, search/menu filters, injection sanitisation. |
 | `src/domain/suggest.test.ts` | 9 | Meal-slot boundaries (IST), UTC→IST conversion, WMO weather-code mapping, deterministic seasonal fallback, dinner-in-the-rain picks (open, safe, distinct restaurants), meal/weather changes altering picks and rationale, Jain/allergen enforcement, budget + empty-fit messaging, clean dish names. |
 | `src/domain/groups.test.ts` | 9 | Group creation with a share code, account-free guest join + member-token items, per-member diet/allergen enforcement, wrong-restaurant/unjoined/foreign-item rejection, host-only preview/place/cancel, preview invalidation + single-use confirmations, the ₹2,000 second confirmation, closed/cancelled groups, `GROUP_NOT_FOUND`. |
-| `src/app.test.ts` | 25 | Real HTTP: signup/login/profile, eval-token contract, REST discovery/menu/checkout, cart/orders. Real MCP SDK client over Streamable HTTP: 401, typed schemas, full ordering flow, isolation and session hijack (403), ₹2,000 rule, validation errors. Chat SSE: tool trace, multi-turn yes/no/track/cancel, clarify, constraints, double confirmation, refusal + alternative, injection, swap, “my usual”, session privacy. Bonus: REST + MCP suggestions, REST shared-link group flow with guest profiles and host checkout, MCP `create_group_order` / `get_group_order`, and Genie suggestion + group intents. |
+| `src/domain/voice.test.ts` | 2 | Audio MIME→extension mapping; Groq provider error mapping (auth, rate limit, empty transcript, timeout). |
+| `src/app.test.ts` | 27 | Real HTTP: signup/login/profile, eval-token contract, REST discovery/menu/checkout, cart/orders. Real MCP SDK client over Streamable HTTP: 401, typed schemas, full ordering flow, isolation and session hijack (403), ₹2,000 rule, validation errors. Chat SSE: tool trace, multi-turn yes/no/track/cancel, clarify, constraints, double confirmation, refusal + alternative, injection, swap, "my usual", session privacy. Bonus: REST + MCP suggestions, REST shared-link group flow with guest profiles and host checkout, MCP `create_group_order` / `get_group_order`, and Genie suggestion + group intents. Voice: auth, missing-key notice, validation and multipart upload to `whisper-large-v3-turbo`. |
 
-`npm test` reports **140 passed** (7 files).
+`npm test` reports **144 passed** (8 files).
 
 The server tests use `DB_PATH=:memory:` (configured in `vitest.config.ts`), so they never touch your local database. `vitest.config.ts` also aliases `node:sqlite` to a three-line shim because Vite 5 does not list `node:sqlite` as a builtin — the shim loads the real module.
 
@@ -438,9 +439,13 @@ The server tests use `DB_PATH=:memory:` (configured in `vitest.config.ts`), so t
 | `WEATHER_ENABLED` | `true` | When `false`/`0`, suggestions skip the live Open-Meteo call and use the deterministic seasonal estimate for the city. Tests set `false`. |
 | `WEATHER_TTL_MS` | `600000` | In-memory cache TTL for live weather (10 minutes). |
 | `WEATHER_TIMEOUT_MS` | `2500` | Timeout for the weather fetch before falling back to the simulated estimate. |
+| `GROQ_API_KEY` | – | Optional Groq API key for voice input. Without it `POST /api/voice/transcribe` returns `503 VOICE_NOT_CONFIGURED` and the UI shows a notice. |
+| `GROQ_STT_MODEL` | `whisper-large-v3-turbo` | Groq speech-to-text model. |
+| `GROQ_API_BASE_URL` | `https://api.groq.com/openai/v1` | OpenAI-compatible Groq base URL. |
+| `VOICE_TIMEOUT_MS` | `20000` | Timeout for the Groq transcription call. |
 | `NODE_ENV` | – | Standard. |
 
-`LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODEL` are present in `config.ts`/`.env.example` as reserved placeholders for a future LLM planner; **no LLM adapter is wired in this build**.
+`LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODEL` are present in `config.ts`/`.env.example` as reserved placeholders for a future LLM planner; **no LLM adapter is wired in this build**. Voice transcription is wired: `GROQ_API_KEY` is read only on the server and used for Groq `whisper-large-v3-turbo`.
 
 ---
 
@@ -480,6 +485,7 @@ src/
     commerce.ts          search, menu, cart, preview, place, track, cancel, simulator, usual
     suggest.ts           bonus: IST meal slots, Open-Meteo weather (cached, fallback), safe picks
     groups.ts            bonus: shared-link group orders, guest member tokens, group confirmations
+    voice.ts             optional voice-to-text via Groq Whisper (whisper-large-v3-turbo)
   mcp/
     schemas.ts           Zod input/output schemas for every tool
     server.ts            createMcpServer(user): the 14 MCP tools bound to one user
@@ -515,4 +521,4 @@ Dataset ids are preserved exactly as provided (`R001`…`R120`, `D0001`…`D3000
 - **Order lifecycle is simulated** from `placed_at` (PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED; cancellable only before OUT_FOR_DELIVERY). There is no payment step and no real delivery integration.
 - **ETA** is prep time + travel time from city-hub coordinates using haversine distance and a simple traffic model (`ceil(km × 2.2) + 4` minutes); it is an estimate, not live traffic.
 - **SQLite + in-memory MCP sessions** suit a single instance; horizontal scaling would need a shared store.
-- **Voice** uses the browser's Web Speech APIs where available (Chrome/Edge); otherwise the buttons show a notice.
+- **Voice input** records with the browser `MediaRecorder` and sends the clip to the server, which calls Groq's OpenAI-compatible transcription endpoint with `whisper-large-v3-turbo`; it needs `GROQ_API_KEY` in the environment and microphone permission. Without a key the mic shows a clear notice, and read-aloud uses the browser's `speechSynthesis` (voice quality depends on the OS/browser).

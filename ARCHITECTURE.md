@@ -79,6 +79,7 @@ Why the agent goes through HTTP to its own `/mcp` instead of importing the tools
 | `src/domain/sanitize.ts` | `scanInjection` / `sanitizeDescription` for untrusted restaurant copy. |
 | `src/domain/commerce.ts` | All state changes and reads; pricing; ETA; confirmation ids; order simulator; `usualFor`. |
 | `src/domain/suggest.ts` | Bonus: IST meal slots, Open-Meteo fetch with 10-min cache + timeout and deterministic seasonal fallback, safe suggestion picks through `searchRestaurants`. |
+| `src/domain/voice.ts` | Optional voice-to-text via Groq's OpenAI-compatible `/audio/transcriptions` (`whisper-large-v3-turbo`), with MIME→extension mapping, Hinglish prompt and clear timeout/rate-limit errors. |
 | `src/domain/groups.ts` | Bonus: group creation (6-char code, `/?group=CODE`), guest join + opaque member tokens, per-member item validation, shared-cart preview hash, host-only place/cancel, single order attributed to host. |
 | `src/mcp/schemas.ts` | Zod input/output schemas per tool; JSON Schema advertised via SDK. |
 | `src/mcp/server.ts` | `createMcpServer(user)` registers the 14 tools (incl. `get_suggestions`, `create_group_order`, `get_group_order`), converts `AppError` to `isError` text `"CODE: message"`. |
@@ -87,7 +88,7 @@ Why the agent goes through HTTP to its own `/mcp` instead of importing the tools
 | `src/agent/planner.ts` | Policy: decide which MCP tools to call, in what order, how to phrase/stream the reply, when to ask. |
 | `src/agent/tools.ts` | Real MCP `Client` per chat turn, `AgentEvent` trace, `ToolError`. |
 | `src/agent/session.ts` | `chat_sessions.state` JSON: pending confirmation, clarify context, last order id. |
-| `src/routes/api.ts` | REST handlers, Zod validation, central error handler, order SSE stream, discovery/menu/checkout endpoints for the UI, and bonus `/api/suggestions` + `/api/groups/*` routes. |
+| `src/routes/api.ts` | REST handlers, Zod validation, central error handler, order SSE stream, discovery/menu/checkout endpoints for the UI, bonus `/api/suggestions` + `/api/groups/*` routes, and `POST /api/voice/transcribe` (raw audio upload, bearer-protected). |
 | `src/routes/chat.ts` | SSE endpoint; opens toolbox per request, persists session state. |
 | `src/eval/run.ts` | Boots app in-process, runs 40 intents, writes `evals/results.json` + `report.md`. |
 | `web/src/App.tsx` | Storefront orchestrator: auth/boot, tabs, SSE chat handling, cart/checkout, order streams, toasts, voice, group modal state + `?group=` deep link (also rendered pre-auth for guests). |
@@ -438,7 +439,7 @@ Not done (out of scope for the brief): rate limiting, password reset, email veri
 
 State lives in `App.tsx`: `token`/`user` (persisted in `localStorage`), `sessionId`, `messages` (user, assistant with trace, system), `cart`, `preview`, `pending`, `activeOrder`. Both streams — `POST /api/chat` and `GET /api/orders/:id/stream` — are read with `fetch` + `ReadableStream` + `TextDecoder` and parsed into SSE frames by a small helper. `EventSource` is not used because it cannot send an `Authorization` header; the order stream route accepts only the bearer header, so tokens never appear in URLs.
 
-Optional voice: Web Speech API `SpeechRecognition` for input and `speechSynthesis` for a read-aloud toggle; both degrade to a notice when unavailable.
+Optional voice: the mic records a clip with `MediaRecorder` (max 30 s) and uploads the raw audio to `POST /api/voice/transcribe`; the server forwards it to Groq `/audio/transcriptions` with model `whisper-large-v3-turbo` and `GROQ_API_KEY` (never exposed to the browser), then puts the transcript in the composer for review. Read-aloud uses `speechSynthesis`; both show notices on errors or when unsupported.
 
 ---
 

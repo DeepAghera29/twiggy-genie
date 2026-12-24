@@ -79,6 +79,7 @@ export default function GenieChat({
   onSend,
   onNewChat,
   listening,
+  transcribing,
   onVoice,
   speak,
   onToggleSpeak,
@@ -100,6 +101,7 @@ export default function GenieChat({
   onSend: (text?: string) => void;
   onNewChat: () => void;
   listening: boolean;
+  transcribing: boolean;
   onVoice: () => void;
   speak: boolean;
   onToggleSpeak: () => void;
@@ -272,11 +274,17 @@ export default function GenieChat({
         >
           <button
             type="button"
-            className={`composer-icon mic ${listening ? 'active' : ''}`}
+            className={`composer-icon mic ${listening || transcribing ? 'active' : ''}`}
             onClick={onVoice}
-            title={listening ? 'Listening…' : 'Voice input'}
-            aria-label="Voice input"
-            disabled={busy}
+            title={
+              listening
+                ? 'Stop recording'
+                : transcribing
+                  ? 'Transcribing voice…'
+                  : 'Voice input'
+            }
+            aria-label={listening ? 'Stop voice recording' : 'Voice input'}
+            disabled={busy || transcribing}
           >
             <IconMic size={19} />
           </button>

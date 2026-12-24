@@ -38,5 +38,11 @@ export const config = {
     apiKey: process.env.LLM_API_KEY ?? '',
     model: process.env.LLM_MODEL ?? '',
   },
+  voice: {
+    groqApiKey: process.env.GROQ_API_KEY ?? '',
+    groqBaseUrl: process.env.GROQ_API_BASE_URL ?? 'https://api.groq.com/openai/v1',
+    groqModel: process.env.GROQ_STT_MODEL ?? 'whisper-large-v3-turbo',
+    timeoutMs: Number(process.env.VOICE_TIMEOUT_MS ?? 20000),
+  },
   isTest: process.env.NODE_ENV === 'test',
 };

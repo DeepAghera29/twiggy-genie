@@ -6,6 +6,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { createApp } from './app.js';
+import { config } from './config.js';
 import { closeDb } from './db.js';
 
 let server: Server;
@@ -1375,5 +1376,109 @@ describe('Bonus REST API — weather/time suggestions and shared-link group orde
     const groupEvent = followUp.events.find((ev) => ev.type === 'group')!;
     expect(groupEvent.group.code).toMatch(/^[A-Z2-9]{6}$/);
     expect(groupEvent.share_path).toBe(`/?group=${groupEvent.group.code}`);
+  });
+});
+
+// ---------------------------------------------------------------------------- voice input
+
+describe('Voice input — Groq Whisper transcription', () => {
+  it('requires auth and reports when GROQ_API_KEY is missing', async () => {
+    const unauth = await fetch(base + '/api/voice/transcribe', {
+      method: 'POST',
+      headers: { 'Content-Type': 'audio/webm' },
+      body: Buffer.alloc(512, 1),
+    });
+    expect(unauth.status).toBe(401);
+    expect((await unauth.json()).error).toBe('unauthorized');
+
+    const token = await evalToken({});
+    const prevKey = config.voice.groqApiKey;
+    config.voice.groqApiKey = '';
+    try {
+      const res = await fetch(base + '/api/voice/transcribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'audio/webm', Authorization: `Bearer ${token}` },
+        body: Buffer.alloc(512, 1),
+      });
+      expect(res.status).toBe(503);
+      expect((await res.json()).error).toBe('VOICE_NOT_CONFIGURED');
+    } finally {
+      config.voice.groqApiKey = prevKey;
+    }
+  });
+
+  it('uploads the clip to Groq whisper-large-v3-turbo and returns the transcript', async () => {
+    const token = await evalToken({});
+    const prevKey = config.voice.groqApiKey;
+    const prevBase = config.voice.groqBaseUrl;
+    const prevModel = config.voice.groqModel;
+    const realFetch = globalThis.fetch;
+    let capturedUrl = '';
+    let capturedInit: RequestInit | undefined;
+    config.voice.groqApiKey = 'gsk_test_key';
+    config.voice.groqBaseUrl = 'https://api.groq.com/openai/v1';
+    config.voice.groqModel = 'whisper-large-v3-turbo';
+    globalThis.fetch = (async (input: any, init?: any) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      if (url === 'https://api.groq.com/openai/v1/audio/transcriptions') {
+        capturedUrl = url;
+        capturedInit = init ?? {};
+        return new Response(JSON.stringify({ text: '  spicy veg dinner under 300  ' }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      return realFetch(input, init);
+    }) as typeof fetch;
+    try {
+      const badType = await fetch(base + '/api/voice/transcribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain', Authorization: `Bearer ${token}` },
+        body: 'not audio',
+      });
+      expect(badType.status).toBe(415);
+
+      const tiny = await fetch(base + '/api/voice/transcribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'audio/webm', Authorization: `Bearer ${token}` },
+        body: Buffer.alloc(32, 1),
+      });
+      expect(tiny.status).toBe(422);
+      expect((await tiny.json()).error).toBe('VOICE_TOO_SHORT');
+
+      const audio = Buffer.alloc(1024, 7);
+      const res = await fetch(base + '/api/voice/transcribe', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'audio/webm;codecs=opus',
+          Authorization: `Bearer ${token}`,
+        },
+        body: audio,
+      });
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({
+        ok: true,
+        text: 'spicy veg dinner under 300',
+        model: 'whisper-large-v3-turbo',
+      });
+
+      expect(capturedUrl).toBe('https://api.groq.com/openai/v1/audio/transcriptions');
+      expect(capturedInit?.method).toBe('POST');
+      expect(new Headers(capturedInit?.headers).get('Authorization')).toBe('Bearer gsk_test_key');
+      const form = capturedInit?.body as FormData;
+      expect(form.get('model')).toBe('whisper-large-v3-turbo');
+      expect(form.get('response_format')).toBe('json');
+      expect(form.get('temperature')).toBe('0');
+      expect(String(form.get('prompt'))).toMatch(/Hinglish/);
+      const file = form.get('file') as File;
+      expect(file.name).toBe('voice.webm');
+      expect(file.type).toBe('audio/webm');
+      expect(file.size).toBe(1024);
+    } finally {
+      globalThis.fetch = realFetch;
+      config.voice.groqApiKey = prevKey;
+      config.voice.groqBaseUrl = prevBase;
+      config.voice.groqModel = prevModel;
+    }
   });
 });

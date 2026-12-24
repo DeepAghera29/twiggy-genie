@@ -1,4 +1,4 @@
-import type { Express, NextFunction, Request, Response } from 'express';
+import express, { type Express, type NextFunction, type Request, type Response } from 'express';
 import { z } from 'zod';
 import {
   AuthError,
@@ -46,6 +46,7 @@ import {
 } from '../domain/suggest.js';
 import { ALLERGENS, CITIES, DIETS, type Allergen, type Diet, type User } from '../types.js';
 import { cityInfo } from '../util.js';
+import { transcribeWithGroq, voiceConfigured } from '../domain/voice.js';
 
 interface AuthedRequest extends Request {
   user?: User;
@@ -127,6 +128,12 @@ const addToCartSchema = z.object({
 const placeOrderSchema = z.object({
   confirmation_id: z.string().trim().min(3).max(120),
   confirm_above_2000: z.boolean().default(false),
+});
+
+// Raw audio clip from MediaRecorder, sent as audio/* (or octet-stream fallback).
+const voiceRawBody = express.raw({
+  type: ['audio/*', 'application/octet-stream'],
+  limit: '8mb',
 });
 
 // ---- Group orders (shared link) ----
@@ -319,6 +326,34 @@ export function mountApi(app: Express): void {
         limit: q.limit,
       };
       res.json(getMenu(req.user!, req.params.id, filters));
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // ---- Voice input: Groq Whisper transcription (key stays server-side) ----
+  app.post('/api/voice/transcribe', requireUser, voiceRawBody, async (req, res, next) => {
+    try {
+      if (!voiceConfigured()) {
+        throw new AppError(
+          'VOICE_NOT_CONFIGURED',
+          'Voice input isn’t configured on this server yet. Add GROQ_API_KEY to enable it.',
+          503,
+        );
+      }
+      const mimeType = (req.headers['content-type'] ?? '').split(';')[0].trim().toLowerCase();
+      if (mimeType !== 'application/octet-stream' && !mimeType.startsWith('audio/')) {
+        throw new AppError('UNSUPPORTED_MEDIA_TYPE', 'Upload an audio clip to transcribe.', 415);
+      }
+      const audio = Buffer.isBuffer(req.body) ? req.body : null;
+      if (!audio || audio.length === 0) {
+        throw new AppError('VOICE_EMPTY', 'No voice recording was received — please try again.', 400);
+      }
+      if (audio.length < 128) {
+        throw new AppError('VOICE_TOO_SHORT', 'That recording was too short — tap the mic and speak.', 422);
+      }
+      const result = await transcribeWithGroq(audio, mimeType);
+      res.json({ ok: true, text: result.text, model: result.model });
     } catch (err) {
       next(err);
     }
@@ -583,6 +618,14 @@ export function mountApi(app: Express): void {
       res.status(400).json({
         error: 'VALIDATION_ERROR',
         message: err.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; '),
+      });
+      return;
+    }
+    const status = (err as { status?: unknown } | null)?.status;
+    if (status === 413) {
+      res.status(413).json({
+        error: 'PAYLOAD_TOO_LARGE',
+        message: 'That voice clip is too long — keep recordings under 30 seconds.',
       });
       return;
     }

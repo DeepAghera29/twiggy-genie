@@ -61,8 +61,13 @@ export default function App() {
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [listening, setListening] = useState(false);
+  const [transcribing, setTranscribing] = useState(false);
   const [speak, setSpeak] = useState(false);
   const speakRef = useRef(false);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const mediaStreamRef = useRef<MediaStream | null>(null);
+  const voiceChunksRef = useRef<Blob[]>([]);
+  const voiceTimerRef = useRef<number | null>(null);
 
   // ---- Cart / checkout ----
   const [cart, setCart] = useState<Cart>(EMPTY_CART);
@@ -611,32 +616,149 @@ export default function App() {
     [busy, send],
   );
 
-  const startVoice = () => {
-    const w = window as unknown as {
-      SpeechRecognition?: new () => any;
-      webkitSpeechRecognition?: new () => any;
-    };
-    const SR = w.SpeechRecognition || w.webkitSpeechRecognition;
-    if (!SR) {
-      pushToast('Voice input is not supported in this browser. Try Chrome or Edge.', 'error');
+  const stopVoice = useCallback(() => {
+    if (voiceTimerRef.current !== null) {
+      window.clearTimeout(voiceTimerRef.current);
+      voiceTimerRef.current = null;
+    }
+    const rec = mediaRecorderRef.current;
+    if (rec && rec.state !== 'inactive') rec.stop();
+  }, []);
+
+  const transcribeVoice = useCallback(
+    async (blob: Blob) => {
+      if (!token) {
+        pushToast('Please sign in again to use voice input.', 'error');
+        return;
+      }
+      if (blob.size < 128) {
+        pushToast('That recording was too short — tap the mic and speak.', 'error');
+        return;
+      }
+      setTranscribing(true);
+      try {
+        const res = await fetch('/api/voice/transcribe', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': blob.type || 'audio/webm',
+          },
+          body: blob,
+        });
+        const data = (await res.json().catch(() => null)) as
+          | { text?: string; message?: string; error?: string }
+          | null;
+        if (!res.ok) {
+          throw new ApiError(
+            res.status,
+            data?.error ?? 'VOICE_FAILED',
+            data?.message ?? 'Voice transcription failed — please try again.',
+          );
+        }
+        const text = typeof data?.text === 'string' ? data.text.trim() : '';
+        if (!text) throw new Error('Couldn’t hear any words — tap the mic and try again.');
+        setInput(text);
+        pushToast('Voice captured — review and send when ready.', 'success');
+      } catch (err) {
+        pushToast(
+          err instanceof Error ? err.message : 'Could not transcribe your voice — please try again.',
+          'error',
+        );
+      } finally {
+        setTranscribing(false);
+      }
+    },
+    [pushToast, token],
+  );
+
+  const startVoice = useCallback(() => {
+    if (listening) {
+      stopVoice();
       return;
     }
-    const rec = new SR();
-    rec.lang = 'en-IN';
-    rec.interimResults = false;
-    rec.maxAlternatives = 1;
-    rec.onresult = (e: any) => {
-      const transcript = e.results?.[0]?.[0]?.transcript ?? '';
-      setInput(transcript);
+    if (busy || transcribing) return;
+    const w = window as unknown as { MediaRecorder?: typeof MediaRecorder };
+    const Recorder = w.MediaRecorder;
+    if (!Recorder || !navigator.mediaDevices?.getUserMedia) {
+      pushToast('Voice recording is not supported in this browser. Try Chrome, Edge or Firefox.', 'error');
+      return;
+    }
+    void (async () => {
+      let stream: MediaStream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      } catch {
+        pushToast('Microphone access was blocked — allow mic permissions and try again.', 'error');
+        return;
+      }
+      mediaStreamRef.current = stream;
+      const preferred = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4'];
+      const mimeType = preferred.find(
+        (type) => typeof Recorder.isTypeSupported !== 'function' || Recorder.isTypeSupported(type),
+      );
+      let rec: MediaRecorder;
+      try {
+        rec = mimeType ? new Recorder(stream, { mimeType }) : new Recorder(stream);
+      } catch {
+        stream.getTracks().forEach((t) => t.stop());
+        mediaStreamRef.current = null;
+        pushToast('Could not start voice recording in this browser.', 'error');
+        return;
+      }
+      voiceChunksRef.current = [];
+      mediaRecorderRef.current = rec;
+      rec.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) voiceChunksRef.current.push(e.data);
+      };
+      rec.onerror = () => {
+        if (voiceTimerRef.current !== null) window.clearTimeout(voiceTimerRef.current);
+        voiceTimerRef.current = null;
+        stream.getTracks().forEach((t) => t.stop());
+        mediaStreamRef.current = null;
+        mediaRecorderRef.current = null;
+        setListening(false);
+        pushToast('Voice recording failed — check microphone permissions.', 'error');
+      };
+      rec.onstop = () => {
+        if (voiceTimerRef.current !== null) {
+          window.clearTimeout(voiceTimerRef.current);
+          voiceTimerRef.current = null;
+        }
+        mediaRecorderRef.current = null;
+        stream.getTracks().forEach((t) => t.stop());
+        mediaStreamRef.current = null;
+        setListening(false);
+        const type = rec.mimeType || mimeType || 'audio/webm';
+        const blob = new Blob(voiceChunksRef.current, { type });
+        voiceChunksRef.current = [];
+        void transcribeVoice(blob);
+      };
+      try {
+        rec.start();
+      } catch {
+        stream.getTracks().forEach((t) => t.stop());
+        mediaStreamRef.current = null;
+        mediaRecorderRef.current = null;
+        pushToast('Could not start voice recording in this browser.', 'error');
+        return;
+      }
+      setListening(true);
+      // Cap clips at 30 seconds so uploads stay small.
+      voiceTimerRef.current = window.setTimeout(() => stopVoice(), 30000);
+    })();
+  }, [busy, listening, pushToast, stopVoice, transcribing, transcribeVoice]);
+
+  useEffect(() => {
+    return () => {
+      if (voiceTimerRef.current !== null) window.clearTimeout(voiceTimerRef.current);
+      const rec = mediaRecorderRef.current;
+      if (rec && rec.state !== 'inactive') {
+        rec.onstop = null;
+        rec.stop();
+      }
+      mediaStreamRef.current?.getTracks().forEach((t) => t.stop());
     };
-    rec.onerror = () => {
-      setListening(false);
-      pushToast('Could not hear you — check microphone permissions.', 'error');
-    };
-    rec.onend = () => setListening(false);
-    rec.start();
-    setListening(true);
-  };
+  }, []);
 
   const activeOrder = useMemo(
     () => orders.find((o) => !TERMINAL.includes(o.status)) ?? null,
@@ -783,6 +905,7 @@ export default function App() {
             onSend={(text) => void send(text)}
             onNewChat={newChat}
             listening={listening}
+            transcribing={transcribing}
             onVoice={startVoice}
             speak={speak}
             onToggleSpeak={() => setSpeak((s) => !s)}
@@ -891,7 +1014,14 @@ export default function App() {
             <i />
             <i />
           </span>
-          Listening… speak your order
+          Listening… tap the mic when you are done
+        </div>
+      )}
+
+      {transcribing && (
+        <div className="listening-pill" role="status">
+          <span className="spinner spinner-light" aria-hidden="true" />
+          Transcribing with Whisper…
         </div>
       )}
 
