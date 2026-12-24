@@ -91,9 +91,9 @@ Why the agent goes through HTTP to its own `/mcp` instead of importing the tools
 | `src/routes/chat.ts` | SSE endpoint; opens toolbox per request, persists session state. |
 | `src/eval/run.ts` | Boots app in-process, runs 40 intents, writes `evals/results.json` + `report.md`. |
 | `web/src/App.tsx` | Storefront orchestrator: auth/boot, tabs, SSE chat handling, cart/checkout, order streams, toasts, voice, group modal state + `?group=` deep link (also rendered pre-auth for guests). |
-| `web/src/components/` | `Landing`, `FoodScene` (CSS 3D hero), `Discover`, `Suggestions` (meal + weather panel), `MenuModal`, `GroupOrderModal` (shared cart + host checkout), `GenieChat`, `CartDrawer`, `OrdersView`, `ProfileModal`, shared `ui` + `icons`. |
+| `web/src/components/` | `Landing`, `FoodScene` (CSS 3D hero), `Discover`, `Suggestions` (meal + weather panel), `MenuModal`, `GroupOrderModal` (shared cart + host checkout), `GenieChat`, `CartDrawer`, `OrdersView`, `ProfileModal`, shared `ui`, `icons` (inline SVG UI set) + `foodIcons` (diet/allergen/status/meal/weather/hint icons). |
 | `web/src/styles/` | Design tokens/reset (`base`), then `landing`, `shell`, `discover`, `suggest`, `menu`, `group`, `chat`, `cart`, `orders`, `profile`; aggregated by `web/src/styles.css`. |
-| `web/public/img/` | 33 bundled food photos + `CREDITS.md` (Wikimedia Commons attribution). |
+| `web/public/img/` | 29 bundled food photos + `CREDITS.md` (Wikimedia Commons attribution). |
 
 ---
 

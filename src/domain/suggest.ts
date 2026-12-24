@@ -659,7 +659,7 @@ export async function getSuggestions(
             tags: [
               effectiveMeta.label,
               SLOT_META[effectiveSlot].label,
-              `${dish.veg_type === 'veg' ? '🌱 Veg' : dish.veg_type === 'egg' ? '🥚 Egg' : '🍗 Non-veg'}`,
+              `${dish.veg_type === 'veg' ? 'Veg' : dish.veg_type === 'egg' ? 'Egg' : 'Non-veg'}`,
             ],
             restaurant: {
               id: restaurant.id,
@@ -727,10 +727,10 @@ export async function getSuggestions(
   const budgetNote = budget !== null ? ` under ${formatRupees(budget)}` : '';
   const headline =
     suggestions.length > 0
-      ? `${effectiveMeta.emoji} ${cap(descriptor)} in ${user.city} — ${suggestions.length} safe pick${suggestions.length === 1 ? '' : 's'}${budgetNote}.`
-      : `${effectiveMeta.emoji} ${cap(descriptor)} in ${user.city} — no open kitchen matched those filters${budgetNote}.`;
+      ? `${cap(descriptor)} in ${user.city} — ${suggestions.length} safe pick${suggestions.length === 1 ? '' : 's'}${budgetNote}.`
+      : `${cap(descriptor)} in ${user.city} — no open kitchen matched those filters${budgetNote}.`;
 
-  const tips = [effectiveMeta.advice, `${time.emoji} ${SLOT_META[effectiveSlot].label}: ${SLOT_META[effectiveSlot].tagline}`];
+  const tips = [effectiveMeta.advice, `${SLOT_META[effectiveSlot].label}: ${SLOT_META[effectiveSlot].tagline}`];
   if (hint && hint !== actualWeather.condition) {
     tips.push(
       `Using your "${hint === 'rain' ? 'rainy' : hint}" weather note (local feed says ${actualWeather.label.toLowerCase()}).`,

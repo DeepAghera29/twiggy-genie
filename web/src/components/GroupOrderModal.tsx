@@ -19,13 +19,17 @@ import {
   restaurantImage,
 } from '../lib/visuals';
 import {
+  IconAlert,
   IconArrowRight,
   IconBag,
+  IconBike,
   IconCheck,
   IconClock,
   IconCopy,
+  IconLink,
   IconLock,
   IconMinus,
+  IconParty,
   IconPlus,
   IconShield,
   IconSparkles,
@@ -33,6 +37,7 @@ import {
   IconTrash,
   IconUsers,
 } from './icons';
+import { AllergenIcon, DietIcon } from './foodIcons';
 import { AllergenChips, CloseButton, Overlay, VegMark } from './ui';
 
 const DIET_OPTIONS = ['veg', 'jain', 'eggetarian', 'nonveg'] as const;
@@ -481,7 +486,7 @@ export default function GroupOrderModal({
               aria-pressed={joinDiet === d}
               onClick={() => setJoinDiet(d)}
             >
-              <span aria-hidden="true">{DIET_LABELS[d]?.emoji}</span> {DIET_LABELS[d]?.label ?? d}
+              <DietIcon diet={d} size={13} /> {DIET_LABELS[d]?.label ?? d}
             </button>
           ))}
         </div>
@@ -497,7 +502,7 @@ export default function GroupOrderModal({
               aria-pressed={joinAllergens.includes(a)}
               onClick={() => toggleAllergen(a)}
             >
-              <span aria-hidden="true">{ALLERGEN_LABELS[a]?.emoji}</span> {ALLERGEN_LABELS[a]?.label ?? a}
+              <AllergenIcon allergen={a} size={13} /> {ALLERGEN_LABELS[a]?.label ?? a}
             </button>
           ))}
         </div>
@@ -551,7 +556,9 @@ export default function GroupOrderModal({
 
         {!state && !menuLoading && fatalError && (
           <div className="group-fatal">
-            <span className="big-emoji">🔗</span>
+            <span className="big-emoji">
+              <IconLink size={30} />
+            </span>
             <h3>We couldn&apos;t open this group order</h3>
             <p>{fatalError}</p>
             <button type="button" className="btn btn-primary" onClick={onClose}>
@@ -581,7 +588,9 @@ export default function GroupOrderModal({
                   <span className="glass-pill">
                     <IconClock size={13} /> {group.restaurant.eta_minutes} min
                   </span>
-                  <span className="glass-pill">🛵 {rupees(group.restaurant.delivery_fee)} delivery</span>
+                  <span className="glass-pill">
+                    <IconBike size={14} /> {rupees(group.restaurant.delivery_fee)} delivery
+                  </span>
                   <span className={`glass-pill ${group.status === 'OPEN' ? '' : 'danger'}`}>
                     {group.status === 'OPEN'
                       ? 'Open for friends'
@@ -631,7 +640,7 @@ export default function GroupOrderModal({
                       <a
                         className="btn btn-ghost-dark btn-sm group-wa"
                         href={`https://wa.me/?text=${encodeURIComponent(
-                          `Let's order together from ${group.restaurant.name} on Twiggy Genie 🍽️ Add your dishes here: ${shareUrl}`,
+                          `Let's order together from ${group.restaurant.name} on Twiggy Genie — add your dishes here: ${shareUrl}`,
                         )}`}
                         target="_blank"
                         rel="noreferrer"
@@ -746,7 +755,9 @@ export default function GroupOrderModal({
 
                       {menuError && !menu && (
                         <div className="inline-error">
-                          <span>😕 {menuError}</span>
+                          <span className="inline-error-msg">
+                            <IconAlert size={15} /> {menuError}
+                          </span>
                           <button
                             type="button"
                             className="btn btn-ghost-dark btn-sm"
@@ -790,7 +801,7 @@ export default function GroupOrderModal({
                                   />
                                   {!dish.safe && (
                                     <span className="dish-locked" aria-label="Blocked for you">
-                                      🔒
+                                      <IconLock size={20} />
                                     </span>
                                   )}
                                 </div>
@@ -868,7 +879,7 @@ export default function GroupOrderModal({
                   <div className="group-placed">
                     <div className="group-placed-head">
                       <span className="group-placed-ico" aria-hidden="true">
-                        🎉
+                        <IconParty size={26} />
                       </span>
                       <div>
                         <strong>Group order placed!</strong>
@@ -957,7 +968,9 @@ export default function GroupOrderModal({
                   </div>
                   {group.items.length === 0 ? (
                     <div className="group-items-empty">
-                      <span aria-hidden="true">🛒</span>
+                      <span aria-hidden="true">
+                        <IconBag size={22} />
+                      </span>
                       <p>
                         {viewer
                           ? viewer.is_host
@@ -1095,7 +1108,10 @@ export default function GroupOrderModal({
                         {preview.warnings.length > 0 && (
                           <ul className="group-warnings">
                             {preview.warnings.map((w) => (
-                              <li key={w}>⚠️ {w}</li>
+                              <li key={w}>
+                                <IconAlert size={13} aria-hidden="true" />
+                                <span>{w}</span>
+                              </li>
                             ))}
                           </ul>
                         )}

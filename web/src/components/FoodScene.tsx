@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import type { MouseEvent as ReactMouseEvent } from 'react';
-import { IconStar } from './icons';
+import { IconBike, IconBolt, IconShield, IconSparkles, IconStar } from './icons';
 
 /**
  * The 3D hero scene: a layered food "platter" with floating glass cards.
@@ -36,7 +36,7 @@ export default function FoodScene({ variant }: { variant: 'landing' | 'discover'
       className={`scene scene-${variant}`}
       onMouseMove={onMove}
       onMouseLeave={onLeave}
-      aria-label="Genie finds a safe thali and tracks the order live"
+      aria-label="Genie finds a safe biryani dinner and tracks the order live"
       role="img"
     >
       <span className="scene-glow g1" aria-hidden="true" />
@@ -49,12 +49,18 @@ export default function FoodScene({ variant }: { variant: 'landing' | 'discover'
           <span className="scene-ring ring-a" aria-hidden="true" />
           <span className="scene-ring ring-b" aria-hidden="true" />
           <div className="plate">
-            <img src="/img/hero-thali.jpg" alt="" draggable={false} />
+            <img src="/img/biryani-1.jpg" alt="" draggable={false} />
             <span className="plate-gloss" aria-hidden="true" />
           </div>
-          <span className="orbit-dot od1" aria-hidden="true">🥗</span>
-          <span className="orbit-dot od2" aria-hidden="true">🍛</span>
-          <span className="orbit-dot od3" aria-hidden="true">🫓</span>
+          <span className="orbit-dot od1" aria-hidden="true">
+            <img src="/img/south-2.jpg" alt="" draggable={false} />
+          </span>
+          <span className="orbit-dot od2" aria-hidden="true">
+            <img src="/img/paneer-2.jpg" alt="" draggable={false} />
+          </span>
+          <span className="orbit-dot od3" aria-hidden="true">
+            <img src="/img/dessert-3.jpg" alt="" draggable={false} />
+          </span>
         </div>
 
         <div className="float-card fc-rating">
@@ -70,7 +76,9 @@ export default function FoodScene({ variant }: { variant: 'landing' | 'discover'
         </div>
 
         <div className="float-card fc-genie">
-          <span className="genie-mini" aria-hidden="true">🧞</span>
+          <span className="genie-mini" aria-hidden="true">
+            <IconSparkles size={16} />
+          </span>
           <div>
             <span className="fc-kicker">Genie</span>
             <p>“Found a spicy, peanut-free dinner under ₹300.”</p>
@@ -81,16 +89,18 @@ export default function FoodScene({ variant }: { variant: 'landing' | 'discover'
         </div>
 
         <div className="float-card fc-dish">
-          <img src="/img/hero-panipuri.jpg" alt="" draggable={false} />
+          <img src="/img/paneer-2.jpg" alt="" draggable={false} />
           <div>
             <span className="fc-kicker">Genie-safe pick</span>
-            <strong>Pani Puri</strong>
-            <span className="fc-meta">₹109 · 18 min</span>
+            <strong>Paneer Tikka</strong>
+            <span className="fc-meta">₹249 · 22 min</span>
           </div>
         </div>
 
         <div className="float-card fc-order">
-          <span className="fc-ico orange" aria-hidden="true">🛵</span>
+          <span className="fc-ico orange" aria-hidden="true">
+            <IconBike size={18} />
+          </span>
           <div className="fc-order-text">
             <strong>Out for delivery</strong>
             <span>TWG-8K2QX · arriving in 12 min</span>
@@ -100,14 +110,26 @@ export default function FoodScene({ variant }: { variant: 'landing' | 'discover'
           </div>
         </div>
 
-        <span className="float-chip fc-chip-a">🛡️ 0 allergen slips</span>
-        <span className="float-chip fc-chip-b">⚡ Guardrails in code</span>
+        <span className="float-chip fc-chip-a">
+          <IconShield size={13} aria-hidden="true" /> 0 allergen slips
+        </span>
+        <span className="float-chip fc-chip-b">
+          <IconBolt size={13} aria-hidden="true" /> Guardrails in code
+        </span>
       </div>
 
-      <span className="spark s1" aria-hidden="true">✦</span>
-      <span className="spark s2" aria-hidden="true">✦</span>
-      <span className="spark s3" aria-hidden="true">✦</span>
-      <span className="spark s4" aria-hidden="true">✦</span>
+      <span className="spark s1" aria-hidden="true">
+        <IconSparkles size={20} />
+      </span>
+      <span className="spark s2" aria-hidden="true">
+        <IconSparkles size={14} />
+      </span>
+      <span className="spark s3" aria-hidden="true">
+        <IconSparkles size={16} />
+      </span>
+      <span className="spark s4" aria-hidden="true">
+        <IconSparkles size={13} />
+      </span>
     </div>
   );
 }

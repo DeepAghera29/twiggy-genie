@@ -3,7 +3,15 @@ import type { MealSlot, SuggestionsResult, User, WeatherCondition, WeatherHint }
 import { apiJson, rupees } from '../lib/api';
 import { dishImage } from '../lib/visuals';
 import {
+  HintIcon,
+  MealIcon,
+  WeatherIcon,
+} from './foodIcons';
+import {
+  IconAlert,
   IconArrowRight,
+  IconBroadcast,
+  IconBulb,
   IconCheck,
   IconClock,
   IconPlus,
@@ -11,37 +19,38 @@ import {
   IconShield,
   IconSparkles,
   IconStar,
+  IconUtensils,
 } from './icons';
 import { VegMark } from './ui';
 
-const MEAL_OPTIONS: Array<{ value: MealSlot | ''; label: string; emoji: string }> = [
-  { value: '', label: 'Now', emoji: '🕒' },
-  { value: 'breakfast', label: 'Breakfast', emoji: '🌅' },
-  { value: 'lunch', label: 'Lunch', emoji: '☀️' },
-  { value: 'snack', label: 'Snacks', emoji: '🌆' },
-  { value: 'dinner', label: 'Dinner', emoji: '🌙' },
-  { value: 'late_night', label: 'Late night', emoji: '🌃' },
+const MEAL_OPTIONS: Array<{ value: MealSlot | ''; label: string }> = [
+  { value: '', label: 'Now' },
+  { value: 'breakfast', label: 'Breakfast' },
+  { value: 'lunch', label: 'Lunch' },
+  { value: 'snack', label: 'Snacks' },
+  { value: 'dinner', label: 'Dinner' },
+  { value: 'late_night', label: 'Late night' },
 ];
 
-const HINT_OPTIONS: Array<{ value: WeatherHint | ''; label: string; emoji: string }> = [
-  { value: '', label: 'Live weather', emoji: '🛰️' },
-  { value: 'rain', label: 'Rainy', emoji: '🌧️' },
-  { value: 'hot', label: 'Hot', emoji: '🥵' },
-  { value: 'cold', label: 'Chilly', emoji: '🥶' },
-  { value: 'clear', label: 'Clear', emoji: '☀️' },
-  { value: 'cloudy', label: 'Cloudy', emoji: '☁️' },
+const HINT_OPTIONS: Array<{ value: WeatherHint | ''; label: string }> = [
+  { value: '', label: 'Live weather' },
+  { value: 'rain', label: 'Rainy' },
+  { value: 'hot', label: 'Hot' },
+  { value: 'cold', label: 'Chilly' },
+  { value: 'clear', label: 'Clear' },
+  { value: 'cloudy', label: 'Cloudy' },
 ];
 
-const EFFECTIVE_META: Record<WeatherCondition, { label: string; emoji: string }> = {
-  clear: { label: 'Clear skies', emoji: '☀️' },
-  cloudy: { label: 'Cloudy', emoji: '☁️' },
-  rain: { label: 'Rainy', emoji: '🌧️' },
-  drizzle: { label: 'Drizzly', emoji: '🌦️' },
-  thunderstorm: { label: 'Stormy', emoji: '⛈️' },
-  fog: { label: 'Foggy', emoji: '🌫️' },
-  snow: { label: 'Snowy', emoji: '❄️' },
-  hot: { label: 'Hot', emoji: '🥵' },
-  cold: { label: 'Chilly', emoji: '🥶' },
+const EFFECTIVE_META: Record<WeatherCondition, { label: string }> = {
+  clear: { label: 'Clear skies' },
+  cloudy: { label: 'Cloudy' },
+  rain: { label: 'Rainy' },
+  drizzle: { label: 'Drizzly' },
+  thunderstorm: { label: 'Stormy' },
+  fog: { label: 'Foggy' },
+  snow: { label: 'Snowy' },
+  hot: { label: 'Hot' },
+  cold: { label: 'Chilly' },
 };
 
 export default function Suggestions({
@@ -141,7 +150,13 @@ export default function Suggestions({
           <div className="atmos-orb" aria-hidden="true">
             <span className="atmos-blob b1" />
             <span className="atmos-blob b2" />
-            <span className="atmos-weather">{effective ? effective.emoji : '🧭'}</span>
+            <span className="atmos-weather">
+              {data ? (
+                <WeatherIcon condition={data.weather.effective_condition} size={46} />
+              ) : (
+                <IconBroadcast size={40} />
+              )}
+            </span>
           </div>
           <div className="atmos-copy">
             {data ? (
@@ -155,7 +170,7 @@ export default function Suggestions({
                   </span>
                 </div>
                 <div className="atmos-slot">
-                  {data.meal.emoji} {data.meal.label}
+                  <MealIcon slot={data.meal.slot} size={19} /> {data.meal.label}
                   <small>
                     {String(data.time.hour).padStart(2, '0')}:{String(data.time.minute).padStart(2, '0')} IST
                     {data.meal.overridden ? ' · previewing another slot' : ''}
@@ -185,7 +200,10 @@ export default function Suggestions({
                   aria-pressed={occasion === o.value}
                   onClick={() => setOccasion(o.value)}
                 >
-                  <span aria-hidden="true">{o.emoji}</span> {o.label}
+                  <span className="chip-ico" aria-hidden="true">
+                    <MealIcon slot={o.value} size={13} />
+                  </span>{' '}
+                  {o.label}
                 </button>
               ))}
             </div>
@@ -201,7 +219,10 @@ export default function Suggestions({
                   aria-pressed={hint === o.value}
                   onClick={() => setHint(o.value)}
                 >
-                  <span aria-hidden="true">{o.emoji}</span> {o.label}
+                  <span className="chip-ico" aria-hidden="true">
+                    <HintIcon hint={o.value} size={13} />
+                  </span>{' '}
+                  {o.label}
                 </button>
               ))}
             </div>
@@ -227,7 +248,9 @@ export default function Suggestions({
 
       {error && !data && (
         <div className="inline-error">
-          <span>😕 {error}</span>
+          <span className="inline-error-msg">
+            <IconAlert size={15} /> {error}
+          </span>
           <button type="button" className="btn btn-ghost-dark btn-sm" onClick={() => setReloadKey((k) => k + 1)}>
             Try again
           </button>
@@ -359,7 +382,9 @@ export default function Suggestions({
             </div>
           ) : (
             <div className="sug-empty">
-              <span className="sug-empty-emoji">🍽️</span>
+              <span className="sug-empty-emoji" aria-hidden="true">
+                <IconUtensils size={32} />
+              </span>
               <div>
                 <strong>No open kitchen matches those filters right now.</strong>
                 <p>{data.tips[0] ?? 'Try another meal slot or ask Genie to hunt across cuisines.'}</p>
@@ -390,7 +415,7 @@ export default function Suggestions({
 
           {data.tips.length > 0 && (
             <p className="sug-tip">
-              <span aria-hidden="true">💡</span> {data.tips[data.tips.length - 1]}
+              <IconBulb size={15} aria-hidden="true" /> {data.tips[data.tips.length - 1]}
             </p>
           )}
         </>

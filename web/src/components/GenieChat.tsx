@@ -1,39 +1,51 @@
+import type { ComponentType } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import type { Cart, Message, Order, PreviewState, ToolTrace, User } from '../types';
 import { rupees } from '../lib/api';
 import {
   ALLERGEN_LABELS,
   DIET_LABELS,
-  STATUS_EMOJI,
   STATUS_LABELS,
   STATUS_STEPS,
   dishImage,
 } from '../lib/visuals';
+import { DietIcon, StatusIcon } from './foodIcons';
 import {
   IconArrowRight,
   IconBag,
+  IconBike,
   IconCheck,
+  IconDrumstick,
+  IconFlame,
+  IconFlower,
   IconMic,
+  IconParty,
   IconPlus,
+  IconRain,
   IconReceipt,
   IconSend,
   IconShield,
   IconSparkles,
+  IconStar,
   IconUser,
+  IconUsers,
   IconVolume,
+  IconWallet,
   IconX,
 } from './icons';
 import { GenieOrb, VegMark } from './ui';
 
-const SUGGESTIONS: Array<{ icon: string; title: string; text: string; tone: string }> = [
-  { icon: '🌶️', title: 'Spicy under ₹300', text: 'Something spicy under ₹300 that arrives in 30 minutes', tone: 'red' },
-  { icon: '🍗', title: 'Biryani for two', text: 'Chicken biryani for two', tone: 'amber' },
-  { icon: '🪷', title: 'Jain lunch', text: 'Jain lunch, gluten free', tone: 'green' },
-  { icon: '⭐', title: 'My usual', text: 'My usual', tone: 'violet' },
-  { icon: '🍰', title: 'Sweet ending', text: 'Something sweet under ₹200', tone: 'pink' },
-  { icon: '🛵', title: 'Track my order', text: 'Track my order', tone: 'blue' },
-  { icon: '🌧️', title: 'Dinner in the rain', text: "What should I eat for dinner? It's raining outside.", tone: 'blue' },
-  { icon: '👥', title: 'Group order', text: 'Start a group order', tone: 'green' },
+type SuggestIcon = ComponentType<{ size?: number }>;
+
+const SUGGESTIONS: Array<{ icon: SuggestIcon; title: string; text: string; tone: string }> = [
+  { icon: IconFlame, title: 'Spicy under ₹300', text: 'Something spicy under ₹300 that arrives in 30 minutes', tone: 'red' },
+  { icon: IconDrumstick, title: 'Biryani for two', text: 'Chicken biryani for two', tone: 'amber' },
+  { icon: IconFlower, title: 'Jain lunch', text: 'Jain lunch, gluten free', tone: 'green' },
+  { icon: IconStar, title: 'My usual', text: 'My usual', tone: 'violet' },
+  { icon: IconParty, title: 'Sweet ending', text: 'Something sweet under ₹200', tone: 'pink' },
+  { icon: IconBike, title: 'Track my order', text: 'Track my order', tone: 'blue' },
+  { icon: IconRain, title: 'Dinner in the rain', text: "What should I eat for dinner? It's raining outside.", tone: 'blue' },
+  { icon: IconUsers, title: 'Group order', text: 'Start a group order', tone: 'green' },
 ];
 
 const FOLLOW_UPS = ['Make it two', 'My usual', 'Track my order', 'Clear cart'];
@@ -114,7 +126,7 @@ export default function GenieChat({
     preview && preview.source === 'chat' && (pending === 'confirm_order' || pending === 'extra_confirm');
 
   const firstName = user.name.split(' ')[0] || 'there';
-  const diet = DIET_LABELS[user.diet] ?? { label: user.diet, hint: '', emoji: '🍽️' };
+  const diet = DIET_LABELS[user.diet] ?? { label: user.diet, hint: '' };
 
   return (
     <div className="genie-view">
@@ -143,10 +155,18 @@ export default function GenieChat({
                 <span className="welcome-ring r1" />
                 <span className="welcome-ring r2" />
                 <GenieOrb size={92} />
-                <span className="welcome-float wf1">🍛</span>
-                <span className="welcome-float wf2">🥗</span>
-                <span className="welcome-float wf3">🍰</span>
-                <span className="welcome-float wf4">🌶️</span>
+                <span className="welcome-float wf1">
+                  <img src="/img/biryani-2.jpg" alt="" />
+                </span>
+                <span className="welcome-float wf2">
+                  <img src="/img/healthy-1.jpg" alt="" />
+                </span>
+                <span className="welcome-float wf3">
+                  <img src="/img/dessert-3.jpg" alt="" />
+                </span>
+                <span className="welcome-float wf4">
+                  <img src="/img/paneer-2.jpg" alt="" />
+                </span>
               </div>
               <h2>
                 Hi {firstName}, what are we <span className="grad-text">craving?</span>
@@ -157,18 +177,21 @@ export default function GenieChat({
               </p>
               <div className="welcome-guards">
                 <span className="guard-pill">
-                  {diet.emoji} {diet.label}
+                  <DietIcon diet={user.diet} size={14} /> {diet.label}
                 </span>
                 {user.allergens.length > 0 ? (
                   user.allergens.map((a) => (
                     <span key={a} className="guard-pill danger">
-                      🚫 no {ALLERGEN_LABELS[a]?.label ?? a.replace('_', ' ')}
+                      <IconX size={13} aria-hidden="true" /> no{' '}
+                      {ALLERGEN_LABELS[a]?.label ?? a.replace('_', ' ')}
                     </span>
                   ))
                 ) : (
                   <span className="guard-pill muted">No allergen filters</span>
                 )}
-                <span className="guard-pill">💰 {rupees(user.budget)} budget</span>
+                <span className="guard-pill">
+                  <IconWallet size={14} aria-hidden="true" /> {rupees(user.budget)} budget
+                </span>
                 <button type="button" className="guard-edit" onClick={onEditProfile}>
                   Edit
                 </button>
@@ -183,7 +206,7 @@ export default function GenieChat({
                     disabled={busy}
                   >
                     <span className="suggest-emoji" aria-hidden="true">
-                      {s.icon}
+                      <s.icon size={18} />
                     </span>
                     <span className="suggest-text">
                       <strong>{s.title}</strong>
@@ -312,7 +335,7 @@ export default function GenieChat({
           <div className="kv">
             <span>Diet</span>
             <strong>
-              {diet.emoji} {diet.label}
+              <DietIcon diet={user.diet} size={14} /> {diet.label}
             </strong>
           </div>
           <div className="kv">
@@ -369,12 +392,18 @@ export default function GenieChat({
           <div className="side-card side-order">
             <div className="side-card-head">
               <h3>
-                <span className="side-ico">🛵</span> Live order
+                <span className="side-ico">
+                  <IconBike size={17} />
+                </span>{' '}
+                Live order
               </h3>
               <span className={`status-dot ${activeOrder.status.toLowerCase()}`} />
             </div>
             <div className="mini-order-top">
-              <strong>{STATUS_EMOJI[activeOrder.status]} {STATUS_LABELS[activeOrder.status] ?? activeOrder.status}</strong>
+              <strong>
+                <StatusIcon status={activeOrder.status} size={14} />{' '}
+                {STATUS_LABELS[activeOrder.status] ?? activeOrder.status}
+              </strong>
               <span className="mini-order-id">{activeOrder.id}</span>
             </div>
             <div className="mini-progress">

@@ -291,8 +291,12 @@
 }
 
 .toast-ico {
-  font-size: 17px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
   flex: none;
+  color: #ffd9a8;
 }
 
 .toast-text {
@@ -338,7 +342,7 @@
   height: 68px;
   border-radius: 50%;
   background: var(--grad-warm);
-  font-size: 34px;
+  color: var(--orange);
 }
 
 .confirm-dialog h3 {

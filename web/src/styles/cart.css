@@ -209,6 +209,9 @@
 }
 
 .cart-warnings li {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
   padding: 8px 11px;
   border-radius: 12px;
   background: #fff5d9;
@@ -216,6 +219,12 @@
   font-size: 12px;
   font-weight: 600;
   line-height: 1.45;
+}
+
+.cart-warnings li svg {
+  flex: none;
+  margin-top: 1px;
+  color: #b26a00;
 }
 
 .bill {
@@ -256,9 +265,16 @@
 }
 
 .bill-eta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   font-size: 12px;
   font-weight: 600;
   color: var(--green);
+}
+
+.bill-eta svg {
+  flex: none;
 }
 
 .drawer-foot {

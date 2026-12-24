@@ -1,20 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Order } from '../types';
 import { clockTime, rupees, timeAgo } from '../lib/api';
-import {
-  STATUS_EMOJI,
-  STATUS_LABELS,
-  STATUS_STEPS,
-  dishImage,
-  orderImage,
-} from '../lib/visuals';
+import { STATUS_LABELS, STATUS_STEPS, dishImage, orderImage } from '../lib/visuals';
+import { StatusIcon } from './foodIcons';
 import {
   IconArrowRight,
+  IconBike,
   IconCheck,
   IconClock,
   IconMapPin,
+  IconParty,
+  IconReceipt,
   IconShield,
   IconSparkles,
+  IconUtensils,
   IconX,
 } from './icons';
 import { Spinner, VegMark } from './ui';
@@ -60,9 +59,15 @@ export default function OrdersView({
       <div className="orders-view">
         <div className="orders-empty">
           <div className="orders-empty-art" aria-hidden="true">
-            <span className="oe-plate">🍽️</span>
-            <span className="oe-receipt">🧾</span>
-            <span className="oe-scooter">🛵</span>
+            <span className="oe-plate">
+              <IconUtensils size={44} />
+            </span>
+            <span className="oe-receipt">
+              <IconReceipt size={23} />
+            </span>
+            <span className="oe-scooter">
+              <IconBike size={25} />
+            </span>
           </div>
           <h2>No orders yet</h2>
           <p>
@@ -133,7 +138,7 @@ export default function OrdersView({
               </div>
             </div>
             <span className={`status-badge st-${selected.status.toLowerCase()}`}>
-              <span aria-hidden="true">{STATUS_EMOJI[selected.status] ?? '📦'}</span>
+              <StatusIcon status={selected.status} size={15} />
               {STATUS_LABELS[selected.status] ?? selected.status.replace(/_/g, ' ')}
               {active && <i className="live-dot" />}
             </span>
@@ -161,7 +166,7 @@ export default function OrdersView({
                 </div>
                 {active && (
                   <span className="track-scooter" aria-hidden="true">
-                    🛵
+                    <IconBike size={24} />
                   </span>
                 )}
                 <div className="track-steps">
@@ -173,7 +178,11 @@ export default function OrdersView({
                       }`}
                     >
                       <span className="track-dot">
-                        {i < currentIndex ? <IconCheck size={15} /> : <span>{STATUS_EMOJI[step]}</span>}
+                        {i < currentIndex ? (
+                          <IconCheck size={15} />
+                        ) : (
+                          <StatusIcon status={step} size={17} />
+                        )}
                       </span>
                       <span className="track-label">{STATUS_LABELS[step]}</span>
                       {i === currentIndex && selected.timeline.find((t) => t.status === step) && (
@@ -189,7 +198,9 @@ export default function OrdersView({
               <div className={`eta-banner ${selected.status === 'DELIVERED' ? 'done' : ''}`}>
                 {selected.status === 'DELIVERED' ? (
                   <>
-                    <span className="eta-emoji">🎉</span>
+                    <span className="eta-emoji">
+                      <IconParty size={24} />
+                    </span>
                     <div>
                       <strong>Delivered — enjoy your meal!</strong>
                       <span>Arrived at {clockTime(selected.updatedAt)} · {selected.address}</span>
@@ -197,7 +208,9 @@ export default function OrdersView({
                   </>
                 ) : (
                   <>
-                    <span className="eta-emoji">{STATUS_EMOJI[selected.status]}</span>
+                    <span className="eta-emoji">
+                      <StatusIcon status={selected.status} size={24} />
+                    </span>
                     <div>
                       <strong>
                         {selected.status === 'OUT_FOR_DELIVERY'
@@ -287,7 +300,7 @@ export default function OrdersView({
                   {[...selected.timeline].reverse().map((e, i) => (
                     <li key={`${e.status}-${i}`}>
                       <span className="tl-dot" aria-hidden="true">
-                        {STATUS_EMOJI[e.status] ?? '•'}
+                        <StatusIcon status={e.status} size={15} />
                       </span>
                       <div className="tl-main">
                         <strong>{STATUS_LABELS[e.status] ?? e.status.replace(/_/g, ' ')}</strong>
@@ -361,7 +374,7 @@ export default function OrdersView({
                       {o.id} · {timeAgo(o.placedAt)}
                     </small>
                     <span className={`status-text st-${o.status.toLowerCase()}`}>
-                      {STATUS_EMOJI[o.status]} {STATUS_LABELS[o.status] ?? o.status}
+                      <StatusIcon status={o.status} size={12} /> {STATUS_LABELS[o.status] ?? o.status}
                     </span>
                   </span>
                   <span className="oib-right">

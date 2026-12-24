@@ -462,7 +462,7 @@
   height: 60px;
   border-radius: 50%;
   background: linear-gradient(135deg, #7b5cff, #f0521c);
-  font-size: 29px;
+  color: #fff;
   box-shadow: 0 14px 30px rgba(123, 92, 255, 0.45);
   animation: floatY 4s ease-in-out infinite;
   z-index: 2;
@@ -780,6 +780,11 @@
   text-align: center;
 }
 
+.best-dish.no-dish svg {
+  flex: none;
+  color: var(--green);
+}
+
 .best-thumb {
   position: relative;
   flex: none;
@@ -924,7 +929,7 @@
   margin-bottom: 6px;
   border-radius: 50%;
   background: var(--grad-warm);
-  font-size: 44px;
+  color: var(--orange);
 }
 
 .empty-state h3 {
@@ -957,6 +962,17 @@
   color: #9c1f15;
   font-size: 14px;
   font-weight: 600;
+}
+
+.inline-error-msg {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.inline-error-msg svg {
+  flex: none;
 }
 
 .skeleton-card {

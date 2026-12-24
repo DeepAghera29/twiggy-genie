@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { Notice } from '../types';
-import { IconFlame, IconX } from './icons';
+import { IconAlert, IconCheckCircle, IconFlame, IconSparkles, IconX } from './icons';
 
 export function VegMark({ type, size = 'md' }: { type: string; size?: 'sm' | 'md' }) {
   const label = type === 'veg' ? 'Vegetarian' : type === 'egg' ? 'Contains egg' : 'Non-vegetarian';
@@ -98,7 +98,13 @@ export function Toasts({ items, onDismiss }: { items: Notice[]; onDismiss: (id: 
       {items.map((n) => (
         <div key={n.id} className={`toast toast-${n.tone ?? 'info'}`} role="status">
           <span className="toast-ico" aria-hidden="true">
-            {n.tone === 'error' ? '⚠️' : n.tone === 'success' ? '🎉' : '✨'}
+            {n.tone === 'error' ? (
+              <IconAlert size={18} />
+            ) : n.tone === 'success' ? (
+              <IconCheckCircle size={18} />
+            ) : (
+              <IconSparkles size={18} />
+            )}
           </span>
           <span className="toast-text">{n.text}</span>
           <button type="button" className="toast-x" onClick={() => onDismiss(n.id)} aria-label="Dismiss">
@@ -124,8 +130,8 @@ export function GenieOrb({ size = 40 }: { size?: number }) {
   return (
     <span className="genie-orb" style={{ width: size, height: size }} aria-hidden="true">
       <span className="genie-orb-glow" />
-      <span className="genie-orb-face" style={{ fontSize: size * 0.52 }}>
-        🧞
+      <span className="genie-orb-face" style={{ width: size * 0.5, height: size * 0.5 }}>
+        <IconSparkles size={size * 0.5} />
       </span>
     </span>
   );

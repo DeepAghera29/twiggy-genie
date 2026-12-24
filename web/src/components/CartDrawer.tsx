@@ -3,7 +3,10 @@ import type { Cart, PreviewState, User } from '../types';
 import { rupees } from '../lib/api';
 import { dishImage, restaurantImage } from '../lib/visuals';
 import {
+  IconAlert,
   IconArrowRight,
+  IconBag,
+  IconBike,
   IconCheck,
   IconLock,
   IconShield,
@@ -85,7 +88,9 @@ export default function CartDrawer({
 
         {cart.items.length === 0 ? (
           <div className="drawer-empty">
-            <span className="empty-emoji">🛍️</span>
+            <span className="empty-emoji">
+              <IconBag size={38} />
+            </span>
             <h3>Your cart is feeling light</h3>
             <p>
               Add a safe dish from {user.city}&apos;s kitchens, or let Genie pick something that fits your
@@ -211,7 +216,8 @@ export default function CartDrawer({
                 <ul className="cart-warnings">
                   {cart.warnings.map((w) => (
                     <li key={w}>
-                      <span aria-hidden="true">⚠️</span> {w}
+                      <IconAlert size={14} />
+                      <span>{w}</span>
                     </li>
                   ))}
                 </ul>
@@ -235,7 +241,9 @@ export default function CartDrawer({
                   <span>{rupees(cart.total)}</span>
                 </div>
                 {cart.etaMinutes !== null && (
-                  <div className="bill-eta">🛵 Estimated arrival in ~{cart.etaMinutes} min</div>
+                  <div className="bill-eta">
+                    <IconBike size={15} /> Estimated arrival in ~{cart.etaMinutes} min
+                  </div>
                 )}
               </div>
             </div>

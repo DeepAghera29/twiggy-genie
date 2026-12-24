@@ -4,14 +4,18 @@ import { apiJson, rupees } from '../lib/api';
 import { dishImage, restaurantImage } from '../lib/visuals';
 import {
   IconArrowRight,
+  IconBike,
   IconCheck,
   IconClock,
   IconLeaf,
+  IconLock,
   IconPlus,
   IconShield,
   IconSliders,
   IconStar,
+  IconStore,
   IconUsers,
+  IconUtensils,
   IconX,
 } from './icons';
 import { AllergenChips, CloseButton, Overlay, SpiceMeter, VegMark } from './ui';
@@ -113,7 +117,9 @@ export default function MenuModal({
 
         {error && !data && (
           <div className="menu-error">
-            <span className="big-emoji">🍽️</span>
+            <span className="big-emoji">
+              <IconUtensils size={36} />
+            </span>
             <h3>We couldn&apos;t open this menu</h3>
             <p>{error}</p>
             <button type="button" className="btn btn-primary" onClick={onClose}>
@@ -128,7 +134,9 @@ export default function MenuModal({
               <img src={restaurantImage(restaurant.cuisine, restaurant.id)} alt="" />
               <span className="menu-hero-shade" aria-hidden="true" />
               <div className="menu-hero-top">
-                <span className="glass-pill">🍽️ {restaurant.cuisine}</span>
+                <span className="glass-pill">
+                  <IconUtensils size={13} /> {restaurant.cuisine}
+                </span>
                 <CloseButton onClick={onClose} label="Close menu" />
               </div>
               <div className="menu-hero-info">
@@ -140,8 +148,12 @@ export default function MenuModal({
                   <span className="glass-pill">
                     <IconClock size={13} /> {restaurant.eta_minutes} min
                   </span>
-                  <span className="glass-pill">🛵 {rupees(restaurant.delivery_fee)} delivery</span>
-                  <span className="glass-pill">🕒 {restaurant.open_hours}</span>
+                  <span className="glass-pill">
+                    <IconBike size={14} /> {rupees(restaurant.delivery_fee)} delivery
+                  </span>
+                  <span className="glass-pill">
+                    <IconClock size={13} /> {restaurant.open_hours}
+                  </span>
                   {!restaurant.is_open && <span className="glass-pill danger">Closed right now</span>}
                 </div>
               </div>
@@ -224,7 +236,7 @@ export default function MenuModal({
                       <img src={dishImage(dish.name, restaurant.cuisine)} alt="" loading="lazy" />
                       {!dish.safe && (
                         <span className="dish-locked" aria-label="Blocked by your guardrails">
-                          🔒
+                          <IconLock size={20} />
                         </span>
                       )}
                     </div>
@@ -239,7 +251,9 @@ export default function MenuModal({
                           <IconStar size={11} /> {dish.rating.toFixed(1)}
                         </span>
                         <SpiceMeter level={dish.spice_level} />
-                        <span className="dish-prep">⏱ {dish.eta_minutes} min</span>
+                        <span className="dish-prep">
+                          <IconClock size={12} /> {dish.eta_minutes} min
+                        </span>
                       </div>
                       <div className="dish-tags">
                         <AllergenChips allergens={dish.allergens} />
@@ -353,7 +367,9 @@ export default function MenuModal({
 
         {data && !restaurant && (
           <div className="menu-error">
-            <span className="big-emoji">🤷</span>
+            <span className="big-emoji">
+              <IconStore size={36} />
+            </span>
             <h3>Restaurant not found</h3>
             <button type="button" className="btn btn-primary" onClick={onClose}>
               Back to restaurants

@@ -1,15 +1,11 @@
 # Image credits
 
 All photographs in this folder come from **Wikimedia Commons** and are bundled locally so the
-demo works offline. Each image was centre-cropped and resized to 800×600 (hero: 1000×760) JPEG.
+demo works offline. Each image was centre-cropped and resized to an 800×600 JPEG.
 If you reuse them elsewhere, keep the attribution below.
 
 | Local file | Original (Wikimedia Commons) | Author | Licence |
 |---|---|---|---|
-| `hero-thali.jpg` | [Vegetarian thali-MA08.jpg](https://commons.wikimedia.org/wiki/File:Vegetarian_thali-MA08.jpg) | Rajeeb Dutta | CC BY-SA 4.0 |
-| `hero-thali-2.jpg` | [Vegetarian thali-MB47.jpg](https://commons.wikimedia.org/wiki/File:Vegetarian_thali-MB47.jpg) | Rajeeb Dutta | CC BY-SA 4.0 |
-| `hero-panipuri.jpg` | [Pani Puri – A Popular Indian Street Food.jpg](https://commons.wikimedia.org/wiki/File:Pani_Puri_%E2%80%93_A_Popular_Indian_Street_Food.jpg) | Manvi.kesharii | CC BY-SA 4.0 |
-| `hero-spread.jpg` | [Typical Indian food.jpg](https://commons.wikimedia.org/wiki/File:Typical_Indian_food.jpg) | Jnanaranjan sahu | CC BY-SA 4.0 |
 | `biryani-1.jpg` | [Chicken Hyderabadi Biryani.JPG](https://commons.wikimedia.org/wiki/File:Chicken_Hyderabadi_Biryani.JPG) | Dheerajk88 | CC BY-SA 4.0 |
 | `biryani-2.jpg` | [Hyderabadi Chicken Biryani.jpg](https://commons.wikimedia.org/wiki/File:Hyderabadi_Chicken_Biryani.jpg) | Garrett Ziegler from New York, United States | CC BY 2.0 |
 | `biryani-3.jpg` | ["Hyderabadi Dum Biryani".jpg](https://commons.wikimedia.org/wiki/File:%22Hyderabadi_Dum_Biryani%22.jpg) | Mahi Tatavarty | CC BY-SA 4.0 |

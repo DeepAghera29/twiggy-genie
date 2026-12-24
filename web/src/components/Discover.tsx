@@ -12,6 +12,7 @@ import FoodScene from './FoodScene';
 import MenuModal from './MenuModal';
 import Suggestions from './Suggestions';
 import {
+  IconAlert,
   IconArrowRight,
   IconCheck,
   IconClock,
@@ -24,6 +25,7 @@ import {
   IconSparkles,
   IconStar,
   IconUsers,
+  IconUtensils,
   IconX,
 } from './icons';
 import { VegMark } from './ui';
@@ -159,9 +161,9 @@ export default function Discover({
     }
   };
 
-  const diet = DIET_LABELS[user.diet] ?? { label: user.diet, emoji: '🍽️' };
+  const diet = DIET_LABELS[user.diet] ?? { label: user.diet, hint: '' };
   const safeLine = [
-    `${diet.emoji} ${diet.label}`,
+    diet.label,
     user.allergens.length
       ? `no ${user.allergens.map((a) => (ALLERGEN_LABELS[a]?.label ?? a).toLowerCase()).join(', ')}`
       : 'no allergen filters',
@@ -345,7 +347,7 @@ export default function Discover({
           </p>
           <div className="genie-banner-actions">
             <button type="button" className="btn btn-light" onClick={() => onAskGenie()}>
-              <span aria-hidden="true">🧞</span> Ask Genie <IconArrowRight size={16} />
+              <IconSparkles size={16} /> Ask Genie <IconArrowRight size={16} />
             </button>
             <button
               type="button"
@@ -357,19 +359,21 @@ export default function Discover({
           </div>
         </div>
         <div className="genie-banner-art" aria-hidden="true">
-          <span className="gb-bubble gb-1">“Make it two 🍛”</span>
+          <span className="gb-bubble gb-1">“Make it two”</span>
           <span className="gb-bubble gb-2">“No peanuts, please”</span>
           <span className="gb-bubble gb-3">“Jain lunch, gluten free”</span>
           <span className="gb-plate gb-plate-1">
             <img src="/img/biryani-2.jpg" alt="" />
           </span>
           <span className="gb-plate gb-plate-2">
-            <img src="/img/hero-panipuri.jpg" alt="" />
+            <img src="/img/paneer-2.jpg" alt="" />
           </span>
           <span className="gb-plate gb-plate-3">
-            <img src="/img/dessert-2.jpg" alt="" />
+            <img src="/img/dessert-3.jpg" alt="" />
           </span>
-          <span className="gb-orb">🧞</span>
+          <span className="gb-orb" aria-hidden="true">
+            <IconSparkles size={27} />
+          </span>
         </div>
       </section>
 
@@ -412,7 +416,9 @@ export default function Discover({
 
         {error && (
           <div className="inline-error">
-            <span>😕 {error}</span>
+            <span className="inline-error-msg">
+              <IconAlert size={15} /> {error}
+            </span>
             <button type="button" className="btn btn-ghost-dark btn-sm" onClick={() => setReloadKey((k) => k + 1)}>
               Try again
             </button>
@@ -437,7 +443,9 @@ export default function Discover({
 
         {!error && !loading && restaurants.length === 0 && results && (
           <div className="empty-state">
-            <span className="empty-emoji">{cuisine ? '🍽️' : '🔍'}</span>
+            <span className="empty-emoji">
+              {cuisine ? <IconUtensils size={38} /> : <IconSearch size={36} />}
+            </span>
             <h3>No kitchens match {filtersActive ? 'these filters' : 'your guardrails'}</h3>
             <p>
               {cuisine
@@ -541,7 +549,8 @@ export default function Discover({
                         </div>
                       ) : (
                         <div className="best-dish no-dish">
-                          <span>🛡️ No dish here fits your diet &amp; allergens right now.</span>
+                          <IconShield size={14} />
+                          <span>No dish here fits your diet &amp; allergens right now.</span>
                         </div>
                       )}
 

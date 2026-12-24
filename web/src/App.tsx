@@ -866,7 +866,9 @@ export default function App() {
           }}
         >
           <div className="confirm-dialog">
-            <span className="confirm-dialog-ico">🛒</span>
+            <span className="confirm-dialog-ico">
+              <IconBag size={28} />
+            </span>
             <h3>Start a fresh cart?</h3>
             <p>{replaceMsg}</p>
             <div className="confirm-dialog-actions">

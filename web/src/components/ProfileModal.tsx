@@ -2,6 +2,8 @@ import { useState } from 'react';
 import type { Meta, User } from '../types';
 import { ApiError, apiJson } from '../lib/api';
 import { ALLERGEN_LABELS, DIET_LABELS } from '../lib/visuals';
+import { AllergenIcon, DietIcon } from './foodIcons';
+import { IconMapPin } from './icons';
 import { CloseButton, Overlay } from './ui';
 
 const FALLBACK_ALLERGENS = ['gluten', 'tree_nut', 'peanut', 'soy', 'dairy', 'egg', 'shellfish'];
@@ -111,7 +113,7 @@ export default function ProfileModal({
             </span>
             <div className="diet-grid" role="radiogroup" aria-label="Diet">
               {DIET_KEYS.map((key) => {
-                const d = DIET_LABELS[key] ?? { label: key, hint: '', emoji: '🍽️' };
+                const d = DIET_LABELS[key] ?? { label: key, hint: '' };
                 const on = form.diet === key;
                 return (
                   <button
@@ -123,7 +125,7 @@ export default function ProfileModal({
                     onClick={() => setForm({ ...form, diet: key })}
                   >
                     <span className="diet-emoji" aria-hidden="true">
-                      {d.emoji}
+                      <DietIcon diet={key} size={19} />
                     </span>
                     <span className="diet-text">
                       <strong>{d.label}</strong>
@@ -151,7 +153,7 @@ export default function ProfileModal({
                     className={`chip toggle ${on ? 'on danger' : ''}`}
                     onClick={() => toggleAllergen(a)}
                   >
-                    <span aria-hidden="true">{ALLERGEN_LABELS[a]?.emoji ?? '⚠️'}</span>{' '}
+                    <AllergenIcon allergen={a} size={13} />{' '}
                     {ALLERGEN_LABELS[a]?.label ?? a.replace('_', ' ')}
                     {on && <span className="chip-x">×</span>}
                   </button>
@@ -186,8 +188,11 @@ export default function ProfileModal({
 
           {cityChanged && (
             <div className="city-note">
-              📍 Switching to {form.city} resets your delivery address to the {form.city} city centre — edit it
-              if you like, then save.
+              <IconMapPin size={15} aria-hidden="true" />
+              <span>
+                Switching to {form.city} resets your delivery address to the {form.city} city centre — edit it
+                if you like, then save.
+              </span>
             </div>
           )}
 
