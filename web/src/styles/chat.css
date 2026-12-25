@@ -440,6 +440,212 @@
   animation: blink 0.8s step-end infinite;
 }
 
+/* ---------- Structured assistant replies ---------- */
+.assistant-bubble .rich-text {
+  white-space: normal;
+}
+
+.rich-text > :last-child {
+  margin-bottom: 0;
+}
+
+.rich-heading {
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  color: var(--ink);
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+}
+
+.rich-heading.h2 {
+  font-size: 16px;
+}
+
+.rich-heading.h3 {
+  font-size: 14.5px;
+}
+
+.rich-p {
+  margin: 0 0 8px;
+  color: var(--ink-2);
+}
+
+.rich-p strong {
+  color: var(--ink);
+  font-weight: 800;
+}
+
+.rich-list {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.rich-list li {
+  position: relative;
+  padding-left: 15px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+.rich-list li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 0.62em;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--orange);
+}
+
+.rich-list li strong {
+  color: var(--ink);
+  font-weight: 800;
+}
+
+.rich-callout {
+  margin: 8px 0;
+  padding: 8px 11px;
+  border-radius: 10px;
+  border: 1px solid rgba(240, 82, 28, 0.25);
+  border-left: 3px solid var(--orange);
+  background: #fff1e6;
+  color: var(--ink-2);
+}
+
+.rich-callout p {
+  margin: 0;
+}
+
+.rich-callout p + p {
+  margin-top: 4px;
+}
+
+.rich-callout strong {
+  color: var(--red);
+}
+
+.rich-receipt {
+  margin: 8px 0;
+  padding: 8px 11px;
+  min-width: min(100%, 230px);
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  box-shadow: 0 1px 3px rgba(60, 35, 10, 0.04);
+}
+
+.receipt-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 18px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.receipt-row .receipt-val {
+  text-align: right;
+  color: var(--ink);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.receipt-row .receipt-val em {
+  margin-left: 6px;
+  font-style: normal;
+  font-weight: 600;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.receipt-row.total {
+  margin-top: 2px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--line-strong);
+  color: var(--ink);
+  font-weight: 800;
+  font-size: 13.5px;
+}
+
+.receipt-row.total .receipt-val {
+  color: var(--orange-deep);
+  font-weight: 800;
+}
+
+/* ---------- Inline selectable options ---------- */
+.msg-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 1px;
+  max-width: 100%;
+}
+
+.msg-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 13px;
+  border-radius: 12px;
+  border: 1.5px solid var(--line-strong);
+  background: #fff;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--ink-2);
+  cursor: pointer;
+  transition:
+    border-color 0.18s ease,
+    background 0.18s ease,
+    color 0.18s ease,
+    transform 0.12s ease,
+    box-shadow 0.18s ease;
+}
+
+.msg-option:hover:not(:disabled) {
+  border-color: rgba(240, 82, 28, 0.55);
+  background: #fff7ef;
+  color: var(--orange-deep);
+}
+
+.msg-option:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.msg-option:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(240, 82, 28, 0.22);
+}
+
+.msg-option.primary {
+  border-color: transparent;
+  background: var(--grad);
+  color: #fff;
+  box-shadow: 0 8px 18px rgba(240, 82, 28, 0.24);
+}
+
+.msg-option.primary:hover:not(:disabled) {
+  background: var(--grad);
+  color: #fff;
+  filter: brightness(1.04);
+}
+
+.msg-option:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
 .typing {
   display: inline-flex;
   align-items: center;
@@ -1127,6 +1333,19 @@
   .bubble {
     max-width: 88%;
     font-size: 13.5px;
+  }
+
+  .rich-heading.h2 {
+    font-size: 15px;
+  }
+
+  .rich-heading.h3 {
+    font-size: 14px;
+  }
+
+  .msg-option {
+    padding: 7px 11px;
+    font-size: 12px;
   }
 
   .msg-row.assistant {

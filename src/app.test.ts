@@ -772,10 +772,19 @@ describe('Genie agent over POST /api/chat (streaming SSE, real MCP tools)', () =
       first.events.filter((e) => e.type === 'tool_result').map((e) => e.id),
     );
 
-    // The streamed text is the cart preview plus a yes/no question; nothing was ordered.
+    // The streamed text is a structured cart preview plus a yes/no question; nothing was ordered.
+    expect(first.text).toMatch(/### Order preview/);
     expect(first.text).toMatch(/2 × .*Chicken Biryani/i);
-    expect(first.text).toMatch(/Subtotal .* delivery .* taxes .* = /);
-    expect(first.text).toMatch(/Shall I place this order\? Reply "yes" to confirm or "no" to cancel\./);
+    expect(first.text).toMatch(/Subtotal: /);
+    expect(first.text).toMatch(/Delivery: /);
+    expect(first.text).toMatch(/Taxes: /);
+    expect(first.text).toMatch(/Total: /);
+    expect(first.text).toMatch(/Shall I place this order\?/);
+    const confirmPending = first.events.find((e) => e.type === 'pending' && e.kind === 'confirm_order');
+    expect(confirmPending).toBeTruthy();
+    const confirmOptions = first.events.find((e) => e.type === 'options');
+    expect(confirmOptions?.options.map((o: { value: string }) => o.value)).toEqual(['yes', 'no']);
+    expect(confirmOptions?.options[0].tone).toBe('primary');
     expect(first.previews[0].confirmation_id).toMatch(/^cfm_/);
 
     const cart = (await api('GET', '/api/cart', token)).body.cart;
@@ -831,6 +840,91 @@ describe('Genie agent over POST /api/chat (streaming SSE, real MCP tools)', () =
     const yes = await chat(token, 'yes', first.sessionId!);
     expect(toolNames(yes)).not.toContain('place_order');
     expect((await api('GET', '/api/orders', token)).body.orders).toHaveLength(0);
+  });
+
+  it('lists the menu, items and cart without mutating the cart or creating a preview', async () => {
+    const token = await evalToken({ diet: 'veg', allergens: ['peanut'], city: 'Bengaluru' });
+
+    // "menu list" / "list of items" are read-only menu browses, not orders.
+    const menu = await chat(token, 'Can you give me a menu list so I can see and I can give order?');
+    expect(menu.status).toBe(200);
+    expect(menu.error).toBeUndefined();
+    expect(toolNames(menu)).toContain('search_restaurants');
+    expect(toolNames(menu)).toContain('get_menu');
+    expect(toolNames(menu)).not.toContain('add_to_cart');
+    expect(toolNames(menu)).not.toContain('preview_order');
+    expect(menu.previews).toHaveLength(0);
+    expect(menu.text).toMatch(/Menu highlights/);
+    expect(menu.text).toMatch(/₹/);
+    expect(menu.pending).not.toContain('confirm_order');
+    expect((await api('GET', '/api/cart', token)).body.cart.itemCount).toBe(0);
+    expect((await api('GET', '/api/orders', token)).body.orders).toHaveLength(0);
+
+    const menuOptions = menu.events.find((e) => e.type === 'options');
+    expect(Array.isArray(menuOptions?.options)).toBe(true);
+    const addOption = menuOptions?.options.find((o: any) => o.tone === 'primary');
+    expect(addOption?.value).toMatch(/^add 1 /);
+
+    const items = await chat(token, 'give list of items', menu.sessionId!);
+    expect(toolNames(items)).not.toContain('add_to_cart');
+    expect(toolNames(items)).not.toContain('preview_order');
+    expect(items.previews).toHaveLength(0);
+    expect(items.text).toMatch(/Menu highlights/);
+    expect((await api('GET', '/api/cart', token)).body.cart.itemCount).toBe(0);
+
+    // Tapping the menu's add option starts a normal add + preview, still waiting for yes.
+    const added = await chat(token, addOption.value, menu.sessionId!);
+    expect(toolNames(added)).toEqual(['view_cart', 'search_restaurants', 'add_to_cart', 'preview_order']);
+    expect(added.pending).toContain('confirm_order');
+    expect(added.previews).toHaveLength(1);
+    expect(added.events.some((e) => e.type === 'options' && e.options?.[0]?.value === 'yes')).toBe(true);
+    expect((await api('GET', '/api/cart', token)).body.cart.itemCount).toBe(1);
+
+    // Listing the cart is read-only and offers a checkout button that previews before placing.
+    const cartView = await chat(token, 'show my cart', menu.sessionId!);
+    expect(toolNames(cartView)).toEqual(['view_cart']);
+    expect(cartView.previews).toHaveLength(0);
+    expect(cartView.text).toMatch(/### Your cart/);
+    expect(cartView.text).toMatch(/Subtotal: /);
+    const cartOptions = cartView.events.find((e) => e.type === 'options');
+    expect(cartOptions?.options.map((o: any) => o.value)).toContain('checkout');
+    expect((await api('GET', '/api/cart', token)).body.cart.itemCount).toBe(1);
+
+    // Unclear chit-chat never adds a dish or creates a preview.
+    const chitChat = await chat(token, 'thanks', menu.sessionId!);
+    expect(toolNames(chitChat)).toEqual(['view_cart']);
+    expect(chitChat.previews).toHaveLength(0);
+    expect((await api('GET', '/api/cart', token)).body.cart.itemCount).toBe(1);
+    expect((await api('GET', '/api/orders', token)).body.orders).toHaveLength(0);
+  });
+
+  it('answers an empty cart list read-only and asks before checkout from the cart', async () => {
+    const token = await evalToken({ diet: 'veg', allergens: [], city: 'Bengaluru' });
+    const empty = await chat(token, 'show cart');
+    expect(toolNames(empty)).toEqual(['view_cart']);
+    expect(empty.text).toMatch(/cart is empty/i);
+    expect(empty.pending).not.toContain('confirm_order');
+
+    const emptyCheckout = await chat(token, 'checkout');
+    expect(toolNames(emptyCheckout)).toEqual(['view_cart']);
+    expect(emptyCheckout.previews).toHaveLength(0);
+    expect(emptyCheckout.text).toMatch(/cart is empty/i);
+
+    // Add a dish, then use the checkout option: preview + yes/no buttons, no order yet.
+    const add = await chat(token, 'mysore masala dosa');
+    expect(add.pending).toContain('confirm_order');
+    const session = add.sessionId!;
+    const checkout = await chat(token, 'checkout', session);
+    expect(toolNames(checkout)).toEqual(['view_cart', 'preview_order']);
+    expect(checkout.preview).toBeUndefined();
+    expect(checkout.previews).toHaveLength(1);
+    expect(checkout.pending).toContain('confirm_order');
+    expect(checkout.events.some((e) => e.type === 'options' && e.options?.[1]?.value === 'no')).toBe(true);
+    expect((await api('GET', '/api/orders', token)).body.orders).toHaveLength(0);
+
+    const placed = await chat(token, 'yes', session);
+    expect(placed.orders).toHaveLength(1);
+    expect(placed.events.some((e) => e.type === 'options' && e.options?.[0]?.value === 'track my order')).toBe(true);
   });
 
   it('asks one clarifying question when the request is ambiguous or context is missing', async () => {

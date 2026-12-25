@@ -194,4 +194,38 @@ describe('parseRequest — confirmations, edits and other intents', () => {
     expect(parse('eggetarian breakfast').diet).toBe('eggetarian');
     expect(parse('non-veg platter').diet).toBe('nonveg');
   });
+
+  it('detects read-only menu, cart and checkout intents without confusing them with orders', () => {
+    const menu1 = parse('Can you give me a menu list so I can see and I can give order?');
+    expect(menu1.menu).toBe(true);
+    expect(menu1.ambiguous).toBe(false);
+    expect(menu1.suggestions).toBe(false);
+    expect(menu1.checkout).toBe(false);
+    expect(menu1.cartList).toBe(false);
+
+    const menu2 = parse('give list of items');
+    expect(menu2.menu).toBe(true);
+    expect(menu2.ambiguous).toBe(false);
+
+    expect(parse('show me the menu').menu).toBe(true);
+    expect(parse('what do you have under 300').menu).toBe(true);
+    expect(parse('show me the menu from Dosa Junction 7').restaurantQuery).toBe('dosa junction 7');
+    expect(parse('show me the menu from the menu').restaurantQuery).toBeNull();
+
+    expect(parse('show cart').cartList).toBe(true);
+    expect(parse("what's in my cart").cartList).toBe(true);
+    expect(parse('list of items in my cart').cartList).toBe(true);
+    expect(parse('clear cart').clear).toBe(true);
+    expect(parse('clear cart').cartList).toBe(false);
+    expect(parse('add paneer to cart').cartList).toBe(false);
+
+    expect(parse('checkout').checkout).toBe(true);
+    expect(parse('review my order').checkout).toBe(true);
+
+    // Normal ordering and small talk keep their existing routing.
+    expect(parse('chicken biryani for two').menu).toBe(false);
+    expect(parse('something nice').ambiguous).toBe(true);
+    expect(parse('thanks').menu).toBe(false);
+    expect(parse('thanks').cartList).toBe(false);
+  });
 });

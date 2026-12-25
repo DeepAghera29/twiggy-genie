@@ -79,11 +79,19 @@ export interface ToolTrace {
   duration?: number;
 }
 
+export interface ChatOption {
+  label: string;
+  value: string;
+  tone?: 'primary' | 'secondary';
+  icon?: 'check' | 'x' | 'plus' | 'arrow';
+}
+
 export interface Message {
   id: string;
   role: 'user' | 'assistant' | 'system';
   text: string;
   tools?: ToolTrace[];
+  options?: ChatOption[];
   streaming?: boolean;
 }
 

@@ -35,6 +35,9 @@ export interface ParsedRequest {
   cancel: boolean;
   greet: boolean;
   light: boolean;
+  menu: boolean;
+  cartList: boolean;
+  checkout: boolean;
   suggestions: boolean;
   suggestionSlot: MealSlotArg | null;
   weatherHint: WeatherHintArg | null;
@@ -250,7 +253,10 @@ export function parseRequest(raw: string, dishNames: string[] = []): ParsedReque
   const fromMatch = /\bfrom\s+([a-z0-9 ]{2,50}?)(?:,|\.|\s+whatever\b|\s+and\b|$)/.exec(normalized);
   if (fromMatch) {
     const candidate = fromMatch[1].trim();
-    if (candidate && !/^(home|office|work|here|there|my)\b/.test(candidate)) restaurantQuery = candidate;
+    const genericFrom =
+      /^(home|office|work|here|there|my)\b/.test(candidate) ||
+      /^(?:the\s+)?(?:menu|list|cart|items?|dishes?|food)\b/.test(candidate);
+    if (candidate && !genericFrom) restaurantQuery = candidate;
   }
 
   const wantsRecommendation = /\b(recommend|recommendation|whatever|chef'?s choice|surprise|anything|something)\b/.test(text);
@@ -259,6 +265,32 @@ export function parseRequest(raw: string, dishNames: string[] = []): ParsedReque
   const track = /\b(track|where is my order|order status|status of my order|where'?s my order)\b/.test(text);
   const cancel = /\bcancel\s+(my\s+|the\s+)?order\b/.test(text);
   const greet = /^(hi|hello|hey|namaste|hola|good (morning|afternoon|evening))\b/.test(text) && text.length <= 24;
+
+  // Read-only browsing intents: showing the menu / a list of items or the cart
+  // must never add anything to the cart or create a checkout preview.
+  const menu =
+    /\bmenus?\b/.test(text) ||
+    /\b(?:food|dish|item)s? list\b/.test(text) ||
+    /\blist of (?:items?|dish(?:es)?|foods?|options?|menu)\b/.test(text) ||
+    /\b(?:show|see|view|open|display|list|browse|read|check)\b[^.]*\b(?:dish(?:es)?|foods?)\b/.test(text) ||
+    /\b(?:show|see|view|list|display)\b[^.]*\bitems?\b/.test(text) ||
+    /\bwhat(?:s| is| are)? (?:on the menu|available|do you (?:have|serve|offer)|can i (?:order|get))\b/.test(text) ||
+    /\bwhat (?:dish(?:es)?|items?|foods?) (?:do you have|are available|can i (?:order|get)|are there)\b/.test(text);
+
+  const checkout =
+    /\b(?:checkout|check out|preview (?:my |the |current )?(?:order|cart|basket)|review (?:my |the |current )?(?:order|cart|basket)|place (?:my |the )?order|proceed to (?:checkout|order|payment)|(?:confirm|finalize) (?:my |the )?order)\b/.test(
+      text,
+    );
+  const cartMutating =
+    /\b(?:add|put|remove|delete|clear|empty|reset|place|order|swap|replace|change|update|make|increase|decrease|apply|drop|checkout|preview|review)\b/.test(
+      text,
+    );
+  const cartList =
+    /\bcart\b/.test(text) &&
+    !cartMutating &&
+    !checkout &&
+    (/\b(?:show|see|view|list|display|open|check|read|whats|what is|items?|contents?|summary|my|current|saved|full)\b/.test(text) ||
+      /^(?:the )?cart$/.test(text));
 
   // Group ordering via a shared link: "start a group order at R001 / from Biryani Palace".
   const group =
@@ -307,6 +339,9 @@ export function parseRequest(raw: string, dishNames: string[] = []): ParsedReque
     !usual &&
     !track &&
     !cancel &&
+    !menu &&
+    !cartList &&
+    !checkout &&
     quantityTarget === null &&
     (suggestionCue || suggestionSlot !== null || weatherHint !== null) &&
     !hasSpecificFood && 
@@ -337,6 +372,9 @@ export function parseRequest(raw: string, dishNames: string[] = []): ParsedReque
     !yes &&
     !no &&
     !greet &&
+    !menu &&
+    !cartList &&
+    !checkout &&
     ((wantsRecommendation && !hasAnyConstraint) ||
       /^(something|anything|whatever|surprise me)( nice| good| tasty| yummy)?$/.test(text));
 
@@ -366,6 +404,9 @@ export function parseRequest(raw: string, dishNames: string[] = []): ParsedReque
     cancel,
     greet,
     light,
+    menu,
+    cartList,
+    checkout,
     suggestions,
     suggestionSlot,
     weatherHint,

@@ -14,6 +14,14 @@ export class ToolError extends Error {
 
 export type AgentEmitter = (event: AgentEvent) => void;
 
+/** A selectable quick-reply button attached to an assistant message. */
+export interface AgentOption {
+  label: string;
+  value: string;
+  tone?: 'primary' | 'secondary';
+  icon?: 'check' | 'x' | 'plus' | 'arrow';
+}
+
 export type AgentEvent =
   | { type: 'session'; session_id: string }
   | { type: 'tool_call'; id: string; name: string; arguments: Record<string, unknown> }
@@ -31,6 +39,7 @@ export type AgentEvent =
   | { type: 'order'; order: unknown }
   | { type: 'group'; group: unknown; share_path: string }
   | { type: 'pending'; kind: string | null; question?: string }
+  | { type: 'options'; options: AgentOption[] }
   | { type: 'done'; tool_calls: number; latency_ms: number }
   | { type: 'error'; message: string };
 

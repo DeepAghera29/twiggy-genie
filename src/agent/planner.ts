@@ -10,7 +10,7 @@ import { baseDishName, formatRupees, normalizeText, sleep } from '../util.js';
 import { validateDish } from '../domain/guardrails.js';
 import { parseRequest, type ParsedRequest } from './parse.js';
 import type { AgentState } from './session.js';
-import { ToolError, type AgentEmitter, type McpToolbox } from './tools.js';
+import { ToolError, type AgentEmitter, type AgentOption, type McpToolbox } from './tools.js';
 
 const EXTRA_THRESHOLD = 2000;
 
@@ -53,6 +53,47 @@ function suitNote(user: User): string {
   const allergens = user.allergens.length ? ` and avoids ${user.allergens.join(', ').replace(/_/g, ' ')}` : '';
   return `Checked against your profile: fits your ${user.diet} diet${allergens}.`;
 }
+
+/** Receipt-style totals block rendered as a card by the chat UI. */
+function receiptLines(cart: CartView): string {
+  return [
+    `Subtotal: ${formatRupees(cart.subtotal)}`,
+    `Delivery: ${formatRupees(cart.deliveryFee)}`,
+    `Taxes: ${formatRupees(cart.taxes)}`,
+    `Total: ${formatRupees(cart.total)} · ETA ${cart.etaMinutes ?? '—'} min`,
+  ].join('\n');
+}
+
+function itemLines(cart: CartView): string {
+  return cart.items
+    .map((i) => `• **${i.quantity} × ${i.name}** — ${formatRupees(i.lineTotal)}`)
+    .join('\n');
+}
+
+function dishBullet(d: DishSummary): string {
+  const veg = d.veg_type === 'veg' ? 'veg' : d.veg_type === 'egg' ? 'egg' : 'non-veg';
+  const jain = d.jain_friendly ? ' · Jain' : '';
+  return `• **${d.name}** — ${formatRupees(d.price)} · ${veg}${jain} · spice ${d.spice_level}/5 · ★${d.rating.toFixed(1)}`;
+}
+
+const ALLERGEN_NOTE = (user: User): string =>
+  user.allergens.length ? ` and avoids ${user.allergens.join(', ').replace(/_/g, ' ')}` : '';
+
+const CONFIRM_OPTIONS: AgentOption[] = [
+  { label: 'Yes, place order', value: 'yes', tone: 'primary', icon: 'check' },
+  { label: 'No, keep cart', value: 'no', tone: 'secondary', icon: 'x' },
+];
+
+const EXTRA_CONFIRM_OPTIONS: AgentOption[] = [
+  { label: 'Yes, place order above ₹2,000', value: 'yes', tone: 'primary', icon: 'check' },
+  { label: 'No, keep cart', value: 'no', tone: 'secondary', icon: 'x' },
+];
+
+const BROWSE_OPTIONS: AgentOption[] = [
+  { label: 'Show menu', value: 'show menu', tone: 'primary' },
+  { label: 'Show cart', value: 'show cart', tone: 'secondary' },
+  { label: 'Suggest a meal', value: 'what should I eat?', tone: 'secondary' },
+];
 
 function pickRestaurant(results: RestaurantResult[], dishQuery: string | null): RestaurantResult | null {
   const withDish = results.filter((r) => r.best_dish);
@@ -97,6 +138,10 @@ export async function runAgent(input: RunAgentInput): Promise<RunAgentOutput> {
     return text;
   };
 
+  const emitOptions = (options: AgentOption[]): void => {
+    if (options.length > 0) emit({ type: 'options', options });
+  };
+
   const viewCart = async (): Promise<CartView> => {
     const res = await tools.call<{ cart: CartView }>('view_cart', {});
     emit({ type: 'cart', cart: res.cart });
@@ -108,8 +153,9 @@ export async function runAgent(input: RunAgentInput): Promise<RunAgentOutput> {
     emit({ type: 'preview', preview });
     emit({ type: 'cart', cart: preview.cart });
     const c = preview.cart;
-    const lines = c.items.map((i) => `• ${i.quantity} × ${i.name} — ${formatRupees(i.lineTotal)}`).join('\n');
-    const totals = `Subtotal ${formatRupees(c.subtotal)} + delivery ${formatRupees(c.deliveryFee)} + taxes ${formatRupees(c.taxes)} = ${formatRupees(c.total)}. ETA ${c.etaMinutes} min.`;
+    const heading = `### Order preview · ${c.restaurant?.name ?? 'Twiggy'}`;
+    const lines = itemLines(c);
+    const totals = receiptLines(c);
     if (preview.requires_extra_confirmation) {
       state.pending = {
         kind: 'extra_confirm',
@@ -118,8 +164,9 @@ export async function runAgent(input: RunAgentInput): Promise<RunAgentOutput> {
         total: c.total,
       };
       emit({ type: 'pending', kind: 'extra_confirm' });
+      emitOptions(EXTRA_CONFIRM_OPTIONS);
       return chunkedSpeak(
-        `${lead}\n\n${lines}\n${totals}\n\nThis subtotal is ${formatRupees(c.subtotal)} — above ₹2,000 — so I need one more explicit confirmation before placing it. Reply "yes" to confirm and place the order, or "no" to cancel.`,
+        `${heading}\n\n${lead}\n\n${lines}\n\n${totals}\n\n> **Order above ₹2,000** — this subtotal is ${formatRupees(c.subtotal)}, so I need one more explicit confirmation before placing it.\n\nReply "yes" to confirm and place the order, or "no" to cancel.`,
       );
     }
     state.pending = {
@@ -129,9 +176,8 @@ export async function runAgent(input: RunAgentInput): Promise<RunAgentOutput> {
       total: c.total,
     };
     emit({ type: 'pending', kind: 'confirm_order' });
-    return chunkedSpeak(
-      `${lead}\n\n${lines}\n${totals}\n\nShall I place this order? Reply "yes" to confirm or "no" to cancel.`,
-    );
+    emitOptions(CONFIRM_OPTIONS);
+    return chunkedSpeak(`${heading}\n\n${lead}\n\n${lines}\n\n${totals}\n\nShall I place this order?`);
   };
 
   const addDish = async (dishId: string, quantity: number): Promise<CartView> => {
@@ -183,6 +229,10 @@ export async function runAgent(input: RunAgentInput): Promise<RunAgentOutput> {
       suggestion: { dishId: d.id, quantity, name: d.name },
     };
     emit({ type: 'pending', kind: 'clarify', question });
+    emitOptions([
+      { label: `Add ${d.name}`, value: 'yes', tone: 'primary', icon: 'plus' },
+      { label: 'No, something else', value: 'no', tone: 'secondary', icon: 'x' },
+    ]);
     return `${prefix} ${question}`;
   };
 
@@ -194,6 +244,10 @@ export async function runAgent(input: RunAgentInput): Promise<RunAgentOutput> {
     if (parsed.no) {
       delete state.pending;
       emit({ type: 'pending', kind: null });
+      emitOptions([
+        { label: 'Show cart', value: 'show cart', tone: 'primary' },
+        { label: 'Show menu', value: 'show menu', tone: 'secondary' },
+      ]);
       return {
         state,
         reply: await chunkedSpeak(
@@ -210,12 +264,18 @@ export async function runAgent(input: RunAgentInput): Promise<RunAgentOutput> {
       state.lastOrderId = res.order.id;
       emit({ type: 'pending', kind: null });
       emit({ type: 'order', order: res.order });
+      emitOptions([
+        { label: 'Track this order', value: 'track my order', tone: 'primary', icon: 'arrow' },
+        { label: 'Show menu', value: 'show menu', tone: 'secondary' },
+      ]);
       await viewCart();
-      const items = res.order.items.map((i) => `${i.quantity} × ${i.name}`).join(', ');
+      const orderItems = res.order.items
+        .map((i) => `• **${i.quantity} × ${i.name}** — ${formatRupees(i.lineTotal)}`)
+        .join('\n');
       return {
         state,
         reply: await chunkedSpeak(
-          `Order placed! ${res.order.id} at ${res.order.restaurant?.name ?? 'the restaurant'} — ${items}. Total ${formatRupees(res.order.total)}, ETA ${res.order.etaMinutes} min. Status: ${res.order.status}. Ask me to track or cancel it any time.`,
+          `### Order placed! ${res.order.id}\n**${res.order.restaurant?.name ?? 'Twiggy'}** · Total ${formatRupees(res.order.total)} · ETA ${res.order.etaMinutes} min · Status ${res.order.status}\n\n${orderItems}\n\nTrack it live from the Orders tab, or ask me to track or cancel it any time.`,
         ),
       };
     } catch (err) {
@@ -229,10 +289,12 @@ export async function runAgent(input: RunAgentInput): Promise<RunAgentOutput> {
           subtotal: preview.cart.subtotal,
           total: preview.cart.total,
         };
+        emit({ type: 'pending', kind: 'extra_confirm' });
+        emitOptions(EXTRA_CONFIRM_OPTIONS);
         return {
           state,
           reply: await chunkedSpeak(
-            `This order's subtotal is ${formatRupees(preview.cart.subtotal)} — above ₹2,000. I need an explicit confirmation: reply "yes" to place it.`,
+            `### Extra confirmation needed\nThis order's subtotal is ${formatRupees(preview.cart.subtotal)} — above ₹2,000. I need an explicit confirmation: reply "yes" to place it.`,
           ),
         };
       }
@@ -290,17 +352,24 @@ export async function runAgent(input: RunAgentInput): Promise<RunAgentOutput> {
     }
     if (parsed.no) {
       delete state.clarify;
+      emit({ type: 'pending', kind: null });
+      emitOptions([
+        { label: 'Show menu', value: 'show menu', tone: 'primary' },
+        { label: 'Suggest a meal', value: 'what should I eat?', tone: 'secondary' },
+      ]);
       return {
         state,
         reply: await chunkedSpeak("No problem — I haven't added anything. Tell me what you'd like instead."),
       };
     }
     delete state.clarify;
+    emit({ type: 'pending', kind: null });
   }
 
   // ------------------------------------------------------------------ explicit cart clear
   if (parsed.clear) {
     delete state.pending;
+    emit({ type: 'pending', kind: null });
     const res = await tools.call<{ cart: CartView }>('clear_cart', {});
     emit({ type: 'cart', cart: res.cart });
     return { state, reply: await chunkedSpeak('Done — your cart is now empty.') };
@@ -335,8 +404,8 @@ export async function runAgent(input: RunAgentInput): Promise<RunAgentOutput> {
       const top = picks[0];
       const lines = picks
         .map(
-          (s, i) =>
-            `${i + 1}. ${s.dish_name} at ${s.restaurant.name} — ${formatRupees(s.price)}, spice ${s.spice_level}/5, ~${s.eta_minutes} min. ${s.why}`,
+          (s) =>
+            `• **${s.dish_name}** at ${s.restaurant.name} — ${formatRupees(s.price)} · spice ${s.spice_level}/5 · ~${s.eta_minutes} min. ${s.why}`,
         )
         .join('\n');
       const question = `Want me to add 1 × ${top.dish_name} from ${top.restaurant.name}?`;
@@ -345,10 +414,15 @@ export async function runAgent(input: RunAgentInput): Promise<RunAgentOutput> {
         suggestion: { dishId: top.dish_id, quantity: 1, name: top.dish_name },
       };
       emit({ type: 'pending', kind: 'clarify', question });
+      emitOptions([
+        { label: `Add ${top.dish_name}`, value: 'yes', tone: 'primary', icon: 'plus' },
+        { label: 'Show full menu', value: 'show menu', tone: 'secondary' },
+        { label: 'Something else', value: 'no', tone: 'secondary', icon: 'x' },
+      ]);
       return {
         state,
         reply: await chunkedSpeak(
-          `${res.headline}\n${lines}\n${res.safe_note} ${question} Reply "yes" to add it — I'll show a preview before placing anything — or tell me another dish.`,
+          `### Suggestions for you\n${res.headline}\n\n${lines}\n\n${res.safe_note}\n\n${question} Reply "yes" to add it — I'll show a preview before placing anything — or tell me another dish.`,
         ),
       };
     } catch (err) {
@@ -431,7 +505,12 @@ export async function runAgent(input: RunAgentInput): Promise<RunAgentOutput> {
         reason: 'Cancelled by user in chat',
       });
       emit({ type: 'order', order: res.order });
-      return { state, reply: await chunkedSpeak(`${res.message} Status: ${res.order.status}.`) };
+      return {
+        state,
+        reply: await chunkedSpeak(
+          `### Order cancelled\n${res.message}\n\n**Status:** ${res.order.status}`,
+        ),
+      };
     } catch (err) {
       return {
         state,
@@ -454,12 +533,12 @@ export async function runAgent(input: RunAgentInput): Promise<RunAgentOutput> {
       const res = await tools.call<{ order: OrderView }>('track_order', { order_id: id });
       emit({ type: 'order', order: res.order });
       const timeline = res.order.timeline
-        .map((e) => `${e.status} (${new Date(e.at).toLocaleTimeString('en-IN')})`)
-        .join(' → ');
+        .map((e) => `• **${e.status}** — ${new Date(e.at).toLocaleTimeString('en-IN')}`)
+        .join('\n');
       return {
         state,
         reply: await chunkedSpeak(
-          `Order ${res.order.id} is ${res.order.status}, ETA ${res.order.etaMinutes} min. Timeline: ${timeline}.`,
+          `### Order ${res.order.id}\n**Status:** ${res.order.status} · **ETA:** ${res.order.etaMinutes} min · **Total:** ${formatRupees(res.order.total)}\n${res.order.restaurant?.name ? `**${res.order.restaurant.name}**\n` : ''}\n${timeline}`,
         ),
       };
     } catch (err) {
@@ -596,7 +675,287 @@ export async function runAgent(input: RunAgentInput): Promise<RunAgentOutput> {
       : "Sure — what are you in the mood for: veg or non-veg, and what's your budget?";
     state.clarify = { question, quantityTarget: carryQty };
     emit({ type: 'pending', kind: 'clarify', question });
+    emitOptions(BROWSE_OPTIONS);
     return { state, reply: await chunkedSpeak(question) };
+  }
+
+  // ------------------------------------------------------------------ read-only menu / cart / checkout
+  if (parsed.checkout) {
+    if (cartNow.items.length === 0) {
+      emitOptions([
+        { label: 'Show menu', value: 'show menu', tone: 'primary' },
+        { label: 'Suggest a meal', value: 'what should I eat?', tone: 'secondary' },
+      ]);
+      return {
+        state,
+        reply: await chunkedSpeak(
+          '### Checkout\nYour cart is empty, so there is nothing to place yet. Open the menu or tell me a dish to get started.',
+        ),
+      };
+    }
+    delete state.clarify;
+    return {
+      state,
+      reply: await previewAndAsk('Here is your current cart, ready for review.'),
+    };
+  }
+
+  if (parsed.cartList) {
+    if (cartNow.items.length === 0) {
+      emitOptions([
+        { label: 'Show menu', value: 'show menu', tone: 'primary' },
+        { label: 'Suggest a meal', value: 'what should I eat?', tone: 'secondary' },
+      ]);
+      return {
+        state,
+        reply: await chunkedSpeak(
+          "### Your cart\nYour cart is empty — nothing has been added yet. Open the menu or tell me what you're craving.",
+        ),
+      };
+    }
+    emitOptions([
+      { label: 'Review & place order', value: 'checkout', tone: 'primary', icon: 'arrow' },
+      { label: 'Show menu', value: 'show menu', tone: 'secondary' },
+    ]);
+    return {
+      state,
+      reply: await chunkedSpeak(
+        `### Your cart · ${cartNow.restaurant?.name ?? 'Twiggy'}\n${itemLines(cartNow)}\n\n${receiptLines(cartNow)}\n\nNothing has been ordered yet. Tap **Review & place order** (or say "checkout") when you're ready — I'll always ask before placing.`,
+      ),
+    };
+  }
+
+  if (parsed.menu) {
+    try {
+      const explicitId = /\b(R\d{3})\b/i.exec(message)?.[1]?.toUpperCase() ?? null;
+      const singleRequest = Boolean(parsed.restaurantQuery) || Boolean(explicitId);
+      let preloaded: { restaurant: RestaurantResult | null; dishes: DishSummary[] } | null = null;
+      const picks: RestaurantResult[] = [];
+
+      if (explicitId) {
+        preloaded = await tools.call<{ restaurant: RestaurantResult | null; dishes: DishSummary[] }>(
+          'get_menu',
+          {
+            restaurant_id: explicitId,
+            safe_only: true,
+            veg_only: parsed.diet === 'veg' || parsed.diet === 'jain' ? true : undefined,
+            jain_only: parsed.diet === 'jain' ? true : undefined,
+            limit: 100,
+            ...(parsed.budget ? { max_price: parsed.budget } : {}),
+          },
+        );
+        if (preloaded.restaurant) picks.push(preloaded.restaurant);
+      } else {
+        const filters: Record<string, unknown> = { open_now: true, limit: singleRequest ? 5 : 8 };
+        if (parsed.restaurantQuery) {
+          filters.query = parsed.restaurantQuery;
+        } else {
+          if (parsed.dishQuery) filters.query = parsed.dishQuery;
+          if (parsed.cuisine) filters.cuisine = parsed.cuisine;
+          if (parsed.diet === 'veg' || parsed.diet === 'jain' || parsed.diet === 'eggetarian') filters.veg = true;
+          if (parsed.diet === 'jain') filters.jain = true;
+        }
+        if (parsed.budget) filters.max_price = parsed.budget;
+        if (parsed.maxEta) filters.max_eta_minutes = parsed.maxEta;
+        if (parsed.spiceMin !== null) filters.spice_min = parsed.spiceMin;
+        if (parsed.spiceMax !== null) filters.spice_max = parsed.spiceMax;
+
+        const res = await tools.call<SearchResult>('search_restaurants', filters);
+        const safePicks = res.restaurants.filter((r) => r.best_dish);
+        if (singleRequest) {
+          if (safePicks.length === 0) {
+            const exists = res.restaurants.find((r) => r.matching_dishes > 0);
+            if (exists) {
+              return {
+                state,
+                reply: await chunkedSpeak(
+                  `I found **${exists.name}** in ${user.city}, but none of its dishes fit your ${user.diet} diet${ALLERGEN_NOTE(user)}. Nothing has been added to your cart.`,
+                ),
+              };
+            }
+            return {
+              state,
+              reply: await chunkedSpeak(
+                `I couldn't find an open restaurant called "${parsed.restaurantQuery}" in ${user.city}. Nothing has been added to your cart — tell me a cuisine or dish to browse instead.`,
+              ),
+            };
+          }
+          picks.push(safePicks[0]);
+        } else {
+          picks.push(...safePicks.slice(0, 3));
+        }
+      }
+
+      if (picks.length === 0) {
+        return {
+          state,
+          reply: await chunkedSpeak(
+            `I couldn't find any menu matching that${parsed.budget ? ` under ${formatRupees(parsed.budget)}` : ''} in ${user.city} for your ${user.diet} profile${ALLERGEN_NOTE(user)}. Nothing has been added to your cart.`,
+          ),
+        };
+      }
+
+      const sections: Array<{ r: RestaurantResult; dishes: DishSummary[]; hidden: number }> = [];
+      for (const r of picks) {
+        let dishes: DishSummary[];
+        if (preloaded && preloaded.restaurant?.id === r.id) {
+          dishes = preloaded.dishes;
+        } else {
+          const menuRes = await tools.call<{ dishes: DishSummary[] }>('get_menu', {
+            restaurant_id: r.id,
+            safe_only: true,
+            veg_only: parsed.diet === 'veg' || parsed.diet === 'jain' ? true : undefined,
+            jain_only: parsed.diet === 'jain' ? true : undefined,
+            limit: 100,
+            ...(parsed.budget ? { max_price: parsed.budget } : {}),
+          });
+          dishes = menuRes.dishes;
+        }
+        if (parsed.allergens.length > 0) {
+          const extra = new Set(parsed.allergens);
+          dishes = dishes.filter((d) => !d.allergens.some((a) => extra.has(a)));
+        }
+        if (parsed.dishQuery) {
+          const q = normalizeText(parsed.dishQuery);
+          const matched = dishes.filter((d) => normalizeText(d.name).includes(q) || dishMatches(d.name, q));
+          if (matched.length > 0) dishes = matched;
+        }
+        dishes = [...dishes].sort((a, b) => b.rating - a.rating || a.price - b.price);
+        const maxShown = singleRequest ? 12 : 4;
+        if (dishes.length > 0) {
+          sections.push({
+            r,
+            dishes: dishes.slice(0, maxShown),
+            hidden: Math.max(0, dishes.length - maxShown),
+          });
+        }
+      }
+
+      if (sections.length === 0) {
+        return {
+          state,
+          reply: await chunkedSpeak(
+            `I couldn't find any safe dishes for your ${user.diet} profile in ${user.city} right now. Nothing has been added to your cart.`,
+          ),
+        };
+      }
+
+      const blocks: string[] = [];
+      if (cartNow.items.length > 0) {
+        blocks.push(
+          `**In your cart:** ${cartNow.itemCount} item${cartNow.itemCount === 1 ? '' : 's'} from ${cartNow.restaurant?.name ?? 'Twiggy'} (${formatRupees(cartNow.total)}). Nothing was changed.`,
+        );
+      }
+      if (sections.length === 1) {
+        const s = sections[0];
+        blocks.push(
+          `### Menu · ${s.r.name}\n${s.r.cuisine} · ★${s.r.rating.toFixed(1)} · ${s.r.eta_minutes} min · delivery ${formatRupees(s.r.delivery_fee)}\n\nChecked against your ${user.diet} diet${ALLERGEN_NOTE(user)}. Nothing has been added to your cart.`,
+        );
+        blocks.push(s.dishes.map(dishBullet).join('\n'));
+        if (s.hidden > 0) {
+          blocks.push(`+ ${s.hidden} more safe dish${s.hidden === 1 ? '' : 'es'} on this menu.`);
+        }
+      } else {
+        blocks.push(
+          `## Menu highlights in ${user.city}\nSafe dishes from ${sections.length} open kitchens, checked against your ${user.diet} diet${ALLERGEN_NOTE(user)}. Nothing has been added to your cart.`,
+        );
+        for (const s of sections) {
+          blocks.push(
+            `### ${s.r.name}\n${s.r.cuisine} · ★${s.r.rating.toFixed(1)} · ${s.r.eta_minutes} min · delivery ${formatRupees(s.r.delivery_fee)}\n${s.dishes.map(dishBullet).join('\n')}`,
+          );
+        }
+      }
+      const topDish = sections[0].dishes[0];
+      const topName = baseDishName(topDish.name);
+      blocks.push(
+        `Tell me the dish and quantity you want — for example "add 1 ${topName}" — and I'll show a preview before placing anything.`,
+      );
+      emitOptions([
+        {
+          label: `Add ${topName} · ${formatRupees(topDish.price)}`,
+          value: `add 1 ${topName}`,
+          tone: 'primary',
+          icon: 'plus',
+        },
+        ...(cartNow.items.length > 0
+          ? [{ label: 'Show cart', value: 'show cart', tone: 'secondary' as const }]
+          : []),
+        { label: 'Suggest a meal', value: 'what should I eat?', tone: 'secondary' as const },
+      ]);
+      return { state, reply: await chunkedSpeak(blocks.join('\n\n')) };
+    } catch (err) {
+      return {
+        state,
+        reply: await chunkedSpeak(
+          `I couldn't load the menu right now: ${err instanceof Error ? err.message : 'unknown error'}. Nothing has been added to your cart.`,
+        ),
+      };
+    }
+  }
+
+  // ------------------------------------------------------------------ no clear food intent
+  const hasFoodSignal =
+    parsed.dishQuery !== null ||
+    parsed.cuisine !== null ||
+    parsed.category !== null ||
+    parsed.restaurantQuery !== null ||
+    parsed.budget !== null ||
+    parsed.maxEta !== null ||
+    parsed.spiceMin !== null ||
+    parsed.spiceMax !== null ||
+    parsed.allergens.length > 0 ||
+    parsed.diet !== null ||
+    parsed.light;
+  if (!hasFoodSignal) {
+    if (parsed.greet) {
+      const cartNote = cartNow.items.length
+        ? ` Your cart has ${cartNow.itemCount} item${cartNow.itemCount === 1 ? '' : 's'}, subtotal ${formatRupees(cartNow.subtotal)}.`
+        : '';
+      emitOptions(BROWSE_OPTIONS);
+      return {
+        state,
+        reply: await chunkedSpeak(
+          `Hi! I'm Genie. Tell me what you're craving, your budget, or any diet or allergy needs, and I'll find a safe option from Twiggy in ${user.city}.${cartNote}`,
+        ),
+      };
+    }
+    if (parsed.yes) {
+      emitOptions(BROWSE_OPTIONS);
+      return {
+        state,
+        reply: await chunkedSpeak(
+          "There's nothing waiting for your confirmation right now. Tell me what you'd like to order, ask me to show the menu, or say \"my usual\".",
+        ),
+      };
+    }
+    if (parsed.no) {
+      emitOptions(BROWSE_OPTIONS);
+      return {
+        state,
+        reply: await chunkedSpeak(
+          "Okay — I haven't placed or changed anything. Tell me what you'd like to do next.",
+        ),
+      };
+    }
+    emitOptions(BROWSE_OPTIONS);
+    if (/^(?:thanks|thank you|thx|ty|bye|goodbye|see you|great|nice|cool|awesome|perfect|got it)\b/.test(parsed.normalized)) {
+      return {
+        state,
+        reply: await chunkedSpeak(
+          "You're welcome! Whenever you're ready, I can show the menu, check your cart, or order a specific dish.",
+        ),
+      };
+    }
+    const question = 'What would you like to order?';
+    state.clarify = { question };
+    emit({ type: 'pending', kind: 'clarify', question });
+    emitOptions(BROWSE_OPTIONS);
+    return {
+      state,
+      reply: await chunkedSpeak(
+        "I didn't catch a dish or cuisine in that. I can show the menu, check your cart, or order a specific dish — what would you like?",
+      ),
+    };
   }
 
   // ------------------------------------------------------------------ search + add

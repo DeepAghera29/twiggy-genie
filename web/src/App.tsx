@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   Cart,
+  ChatOption,
   GroupView,
   Meta,
   Message,
@@ -387,6 +388,9 @@ export default function App() {
               setPending(ev.kind ?? null);
               if (!ev.kind) setPreview(null);
               break;
+            case 'options':
+              updateLastAssistant((m) => ({ ...m, options: (ev.options as ChatOption[]) ?? [] }));
+              break;
             case 'order': {
               const next = ev.order as Order;
               upsertOrder(next);
@@ -407,8 +411,15 @@ export default function App() {
               updateLastAssistant((m) => ({ ...m, streaming: false }));
               setBusy(false);
               if (speakRef.current && fullText && 'speechSynthesis' in window) {
+                const spoken = fullText
+                  .replace(/^#{1,6}\s+/gm, '')
+                  .replace(/\*\*/g, '')
+                  .replace(/^[•>]\s?/gm, '')
+                  .replace(/\n+/g, '. ')
+                  .replace(/\s+/g, ' ')
+                  .trim();
                 window.speechSynthesis.cancel();
-                window.speechSynthesis.speak(new SpeechSynthesisUtterance(fullText));
+                window.speechSynthesis.speak(new SpeechSynthesisUtterance(spoken));
               }
               break;
             case 'group': {

@@ -1,6 +1,6 @@
-import type { ComponentType } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
-import type { Cart, Message, Order, PreviewState, ToolTrace, User } from '../types';
+import type { Cart, ChatOption, Message, Order, PreviewState, ToolTrace, User } from '../types';
 import { rupees } from '../lib/api';
 import {
   ALLERGEN_LABELS,
@@ -138,6 +138,14 @@ export default function GenieChat({
   const chatConfirm =
     preview && preview.source === 'chat' && (pending === 'confirm_order' || pending === 'extra_confirm');
 
+  let lastAssistantId: string | undefined;
+  for (let i = messages.length - 1; i >= 0; i--) {
+    if (messages[i].role === 'assistant') {
+      lastAssistantId = messages[i].id;
+      break;
+    }
+  }
+
   const firstName = user.name.split(' ')[0] || 'there';
   const diet = DIET_LABELS[user.diet] ?? { label: user.diet, hint: '' };
 
@@ -232,7 +240,13 @@ export default function GenieChat({
           )}
 
           {messages.map((m) => (
-            <ChatMessage key={m.id} message={m} />
+            <ChatMessage
+              key={m.id}
+              message={m}
+              busy={busy}
+              optionsActive={!busy && m.id === lastAssistantId}
+              onOption={(value) => onSend(value)}
+            />
           ))}
           <div className="chat-anchor" />
         </div>
@@ -467,7 +481,17 @@ export default function GenieChat({
   );
 }
 
-function ChatMessage({ message }: { message: Message }) {
+function ChatMessage({
+  message,
+  busy,
+  optionsActive,
+  onOption,
+}: {
+  message: Message;
+  busy: boolean;
+  optionsActive: boolean;
+  onOption: (value: string) => void;
+}) {
   if (message.role === 'system') {
     return (
       <div className="system-line">
@@ -484,6 +508,7 @@ function ChatMessage({ message }: { message: Message }) {
     );
   }
   const hasTools = Boolean(message.tools && message.tools.length > 0);
+  const options = optionsActive ? message.options ?? [] : [];
   return (
     <div className="msg-row assistant">
       <GenieOrb size={34} />
@@ -491,10 +516,7 @@ function ChatMessage({ message }: { message: Message }) {
         {hasTools && <ToolTraceList tools={message.tools!} />}
         <div className="bubble assistant-bubble">
           {message.text ? (
-            <>
-              {message.text}
-              {message.streaming && <span className="stream-cursor" aria-hidden="true" />}
-            </>
+            <RichText text={message.text} streaming={message.streaming} />
           ) : message.streaming ? (
             <span className="typing">
               <i />
@@ -504,7 +526,208 @@ function ChatMessage({ message }: { message: Message }) {
             </span>
           ) : null}
         </div>
+        {options.length > 0 && (
+          <div className="msg-options" role="group" aria-label="Suggested actions">
+            {options.map((opt: ChatOption) => (
+              <button
+                key={`${opt.label}-${opt.value}`}
+                type="button"
+                className={`msg-option ${opt.tone === 'primary' ? 'primary' : ''}`}
+                onClick={() => onOption(opt.value)}
+                disabled={busy}
+              >
+                {optionIcon(opt.icon)}
+                <span>{opt.label}</span>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
+    </div>
+  );
+}
+
+function optionIcon(icon?: string): ReactNode {
+  if (icon === 'check') return <IconCheck size={14} aria-hidden="true" />;
+  if (icon === 'x') return <IconX size={14} aria-hidden="true" />;
+  if (icon === 'plus') return <IconPlus size={14} aria-hidden="true" />;
+  if (icon === 'arrow') return <IconArrowRight size={14} aria-hidden="true" />;
+  return null;
+}
+
+type ReceiptRow = { label: string; value: string; suffix?: string; total?: boolean };
+
+type RichBlock =
+  | { kind: 'heading'; level: 2 | 3; text: string }
+  | { kind: 'paragraph'; text: string }
+  | { kind: 'list'; items: string[] }
+  | { kind: 'callout'; lines: string[] }
+  | { kind: 'receipt'; rows: ReceiptRow[] };
+
+const RECEIPT_LINE = /^(Subtotal|Delivery|Taxes|Discount|Total):\s*(.+)$/;
+
+function parseReceiptLine(line: string): ReceiptRow | null {
+  const clean = line.replace(/\*\*/g, '').trim();
+  const match = RECEIPT_LINE.exec(clean);
+  if (!match) return null;
+  const label = match[1];
+  const [value, ...suffixParts] = match[2].trim().split(' · ');
+  return {
+    label,
+    value,
+    suffix: suffixParts.length > 0 ? suffixParts.join(' · ') : undefined,
+    total: label === 'Total',
+  };
+}
+
+/** Small, dependency-free renderer for the assistant's structured plain-text replies. */
+function parseRichBlocks(text: string): RichBlock[] {
+  const blocks: RichBlock[] = [];
+  const lines = text.split('\n');
+  let list: string[] | null = null;
+  let callout: string[] | null = null;
+  let receipt: ReceiptRow[] | null = null;
+  let paragraph: string[] | null = null;
+
+  const flush = () => {
+    if (list) {
+      blocks.push({ kind: 'list', items: list });
+      list = null;
+    }
+    if (callout) {
+      blocks.push({ kind: 'callout', lines: callout });
+      callout = null;
+    }
+    if (receipt) {
+      blocks.push({ kind: 'receipt', rows: receipt });
+      receipt = null;
+    }
+    if (paragraph) {
+      blocks.push({ kind: 'paragraph', text: paragraph.join(' ') });
+      paragraph = null;
+    }
+  };
+
+  for (const raw of lines) {
+    const line = raw.trimEnd();
+    if (!line.trim()) {
+      flush();
+      continue;
+    }
+
+    const h3 = /^###\s+(.*)$/.exec(line);
+    if (h3) {
+      flush();
+      blocks.push({ kind: 'heading', level: 3, text: h3[1] });
+      continue;
+    }
+    const h2 = /^##\s+(.*)$/.exec(line);
+    if (h2) {
+      flush();
+      blocks.push({ kind: 'heading', level: 2, text: h2[1] });
+      continue;
+    }
+    if (/^>\s?/.test(line)) {
+      if (list || receipt || paragraph) flush();
+      (callout ??= []).push(line.replace(/^>\s?/, ''));
+      continue;
+    }
+    if (/^•\s+/.test(line)) {
+      if (callout || receipt || paragraph) flush();
+      (list ??= []).push(line.replace(/^•\s+/, ''));
+      continue;
+    }
+    const row = parseReceiptLine(line);
+    if (row) {
+      if (list || callout || paragraph) flush();
+      (receipt ??= []).push(row);
+      continue;
+    }
+    if (list || callout || receipt) flush();
+    (paragraph ??= []).push(line.trim());
+  }
+  flush();
+  return blocks;
+}
+
+function renderInline(text: string, keyBase: string): ReactNode[] {
+  const out: ReactNode[] = [];
+  const re = /\*\*(.+?)\*\*/g;
+  let last = 0;
+  let match: RegExpExecArray | null;
+  let i = 0;
+  while ((match = re.exec(text))) {
+    if (match.index > last) out.push(text.slice(last, match.index));
+    out.push(<strong key={`${keyBase}-b${i++}`}>{match[1]}</strong>);
+    last = re.lastIndex;
+  }
+  if (last < text.length) out.push(text.slice(last));
+  return out;
+}
+
+function RichText({ text, streaming }: { text: string; streaming?: boolean }) {
+  const blocks = parseRichBlocks(text);
+  return (
+    <div className="rich-text">
+      {blocks.map((block, i) => {
+        const isLast = i === blocks.length - 1;
+        const cursor =
+          streaming && isLast ? <span className="stream-cursor" aria-hidden="true" /> : null;
+        if (block.kind === 'heading') {
+          const Tag = block.level === 2 ? 'h3' : 'h4';
+          return (
+            <Tag key={i} className={`rich-heading h${block.level}`}>
+              {renderInline(block.text, `h${i}`)}
+              {cursor}
+            </Tag>
+          );
+        }
+        if (block.kind === 'paragraph') {
+          return (
+            <p key={i} className="rich-p">
+              {renderInline(block.text, `p${i}`)}
+              {cursor}
+            </p>
+          );
+        }
+        if (block.kind === 'list') {
+          return (
+            <ul key={i} className="rich-list">
+              {block.items.map((item, j) => (
+                <li key={j}>
+                  {renderInline(item, `l${i}-${j}`)}
+                  {j === block.items.length - 1 ? cursor : null}
+                </li>
+              ))}
+            </ul>
+          );
+        }
+        if (block.kind === 'callout') {
+          return (
+            <div key={i} className="rich-callout">
+              {block.lines.map((line, j) => (
+                <p key={j}>
+                  {renderInline(line, `c${i}-${j}`)}
+                  {j === block.lines.length - 1 ? cursor : null}
+                </p>
+              ))}
+            </div>
+          );
+        }
+        return (
+          <div key={i} className="rich-receipt">
+            {block.rows.map((row, j) => (
+              <div key={j} className={`receipt-row ${row.total ? 'total' : ''}`}>
+                <span className="receipt-label">{row.label}</span>
+                <span className="receipt-val">
+                  <strong>{row.value}</strong>
+                  {row.suffix ? <em>{row.suffix}</em> : null}
+                </span>
+              </div>
+            ))}
+          </div>
+        );
+      })}
     </div>
   );
 }
