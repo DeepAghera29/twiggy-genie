@@ -103,7 +103,7 @@ export default function FoodScene({ variant }: { variant: 'landing' | 'discover'
           </span>
           <div className="fc-order-text">
             <strong>Out for delivery</strong>
-            <span>TWG-8K2QX · arriving in 12 min</span>
+            <span>TWG-8K2QX · 12 min away</span>
           </div>
           <div className="fc-progress">
             <i />

@@ -5,16 +5,15 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) 336px;
   gap: 20px;
-  align-items: start;
+  align-items: stretch;
+  flex: 1;
   animation: fadeIn 0.3s ease both;
 }
 
 .chat-panel {
   display: flex;
   flex-direction: column;
-  height: calc(100vh - 150px);
-  min-height: 540px;
-  max-height: 900px;
+  min-height: calc(100vh - 132px);
   border-radius: 28px;
   overflow: hidden;
   background: #fffdf9;
@@ -111,14 +110,12 @@
 }
 
 .chat-scroll {
-  flex: 1;
+  flex: 1 0 auto;
   min-height: 0;
-  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding: 20px 20px 8px;
-  scroll-behavior: smooth;
+  padding: 18px 20px 8px;
 }
 
 .chat-anchor {
@@ -131,10 +128,10 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 11px;
+  gap: 8px;
   margin: auto;
-  max-width: 640px;
-  padding: 16px 6px 22px;
+  max-width: 680px;
+  padding: 6px 6px 12px;
   text-align: center;
 }
 
@@ -142,9 +139,9 @@
   position: relative;
   display: grid;
   place-items: center;
-  width: 148px;
-  height: 148px;
-  margin-bottom: 4px;
+  width: 126px;
+  height: 126px;
+  margin-bottom: 2px;
   flex: none;
 }
 
@@ -211,14 +208,14 @@
 }
 
 .chat-welcome h2 {
-  font-size: clamp(25px, 2.5vw, 33px);
+  font-size: clamp(24px, 2.4vw, 32px);
   letter-spacing: -0.035em;
 }
 
 .chat-welcome > p {
   max-width: 560px;
-  font-size: 13.5px;
-  line-height: 1.65;
+  font-size: 13px;
+  line-height: 1.55;
   color: var(--muted);
   font-weight: 500;
 }
@@ -281,23 +278,24 @@
 .suggest-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 9px;
+  gap: 8px;
   width: 100%;
-  margin-top: 8px;
+  margin-top: 4px;
   text-align: left;
 }
 
 .suggest-card {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   min-width: 0;
-  padding: 10px 11px;
-  border-radius: 16px;
+  padding: 9px 10px;
+  border-radius: 15px;
   border: 1.5px solid var(--line);
   background: #fff;
   font-family: inherit;
   text-align: left;
+  cursor: pointer;
   transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
 }
 
@@ -307,23 +305,12 @@
   box-shadow: var(--shadow-sm);
 }
 
-.suggest-card > svg {
-  flex: none;
-  color: var(--muted-2);
-  transition: transform 0.2s ease, color 0.2s ease;
-}
-
-.suggest-card:hover > svg {
-  color: var(--orange);
-  transform: translateX(2px);
-}
-
 .suggest-emoji {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 11px;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
   font-size: 17px;
   flex: none;
   background: #fff1e0;
@@ -363,7 +350,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
 }
 
 .suggest-text strong {
@@ -376,12 +363,14 @@
 }
 
 .suggest-text small {
-  font-size: 11px;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 10.5px;
+  line-height: 1.35;
   font-weight: 600;
   color: var(--muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 /* ---------- Messages ---------- */
@@ -558,8 +547,9 @@
 }
 
 .trace-chevron {
+  display: inline-grid;
+  place-items: center;
   color: var(--muted);
-  font-size: 11px;
   transition: transform 0.2s ease;
 }
 
@@ -643,12 +633,20 @@
 }
 
 .trace-res {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
   margin-top: 2px;
   font-size: 11.5px;
   font-weight: 600;
   line-height: 1.4;
   color: var(--green);
   overflow-wrap: anywhere;
+}
+
+.trace-res svg {
+  flex: none;
+  margin-top: 2px;
 }
 
 .trace-item.fail .trace-res {
@@ -863,6 +861,7 @@
   gap: 13px;
   position: sticky;
   top: 88px;
+  align-self: start;
   min-width: 0;
 }
 
@@ -1096,8 +1095,7 @@
   }
 
   .chat-panel {
-    height: min(76vh, 760px);
-    min-height: 520px;
+    min-height: 560px;
   }
 
   .chat-side {
@@ -1110,9 +1108,7 @@
 
 @media (max-width: 760px) {
   .chat-panel {
-    height: calc(100vh - 200px);
-    height: calc(100dvh - 200px);
-    min-height: 440px;
+    min-height: calc(100dvh - 210px);
     border-radius: 22px;
   }
 
@@ -1142,11 +1138,32 @@
   }
 
   .suggest-card {
-    padding: 9px;
+    align-items: flex-start;
+    gap: 7px;
+    padding: 8px;
   }
 
-  .suggest-card > svg {
-    display: none;
+  .suggest-emoji {
+    width: 28px;
+    height: 28px;
+    border-radius: 9px;
+  }
+
+  .suggest-text strong {
+    font-size: 11.5px;
+    line-height: 1.3;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    overflow-wrap: anywhere;
+  }
+
+  .suggest-text small {
+    display: block;
+    overflow: visible;
+    font-size: 10px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
   }
 
   .composer {

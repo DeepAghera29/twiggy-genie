@@ -213,7 +213,11 @@
 }
 
 .app-main.view-genie {
-  padding-top: 20px;
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - 68px);
+  padding-top: 18px;
+  padding-bottom: 26px;
 }
 
 /* ---------- Boot screen ---------- */
@@ -509,6 +513,7 @@
   }
 
   .app-main.view-genie {
+    min-height: calc(100dvh - 60px);
     padding-top: 12px;
   }
 

@@ -409,13 +409,17 @@
 
 .genie-banner-art {
   position: relative;
-  height: 232px;
+  justify-self: end;
+  width: 100%;
+  max-width: 360px;
+  height: 236px;
   z-index: 1;
 }
 
 .gb-plate {
   position: absolute;
   display: block;
+  aspect-ratio: 1 / 1;
   border-radius: 50%;
   overflow: hidden;
   border: 5px solid rgba(255, 255, 255, 0.94);
@@ -430,36 +434,33 @@
 }
 
 .gb-plate.gb-plate-1 {
-  width: 148px;
-  height: 148px;
-  right: 8%;
-  top: 2%;
+  width: 34%;
+  right: 0;
+  top: 26%;
 }
 
 .gb-plate.gb-plate-2 {
-  width: 112px;
-  height: 112px;
-  left: 4%;
-  top: 30%;
+  width: 25%;
+  left: 3%;
+  top: 18%;
   animation-delay: -1.8s;
 }
 
 .gb-plate.gb-plate-3 {
-  width: 94px;
-  height: 94px;
-  right: 28%;
-  bottom: 0;
+  width: 22%;
+  left: 43%;
+  bottom: 4px;
   animation-delay: -3s;
 }
 
 .gb-orb {
   position: absolute;
-  left: 40%;
-  top: 0;
+  left: calc(50% - 28px);
+  top: 10px;
   display: grid;
   place-items: center;
-  width: 60px;
-  height: 60px;
+  width: 56px;
+  height: 56px;
   border-radius: 50%;
   background: linear-gradient(135deg, #7b5cff, #f0521c);
   color: #fff;
@@ -470,7 +471,7 @@
 
 .gb-bubble {
   position: absolute;
-  padding: 8px 13px;
+  padding: 7px 12px;
   border-radius: 14px;
   background: rgba(255, 255, 255, 0.95);
   color: var(--ink);
@@ -479,24 +480,18 @@
   white-space: nowrap;
   box-shadow: var(--shadow-md);
   animation: floatY 5.2s ease-in-out infinite;
-  z-index: 2;
+  z-index: 3;
 }
 
 .gb-bubble.gb-1 {
-  top: 4%;
-  right: 38%;
+  top: 14px;
+  right: 0;
 }
 
 .gb-bubble.gb-2 {
-  bottom: 20%;
+  bottom: 6px;
   left: 0;
   animation-delay: -1.5s;
-}
-
-.gb-bubble.gb-3 {
-  bottom: 2%;
-  right: 2%;
-  animation-delay: -2.6s;
 }
 
 /* ---------- Restaurant list ---------- */
@@ -1008,11 +1003,6 @@
     margin-top: -6px;
   }
 
-  .scene-discover {
-    height: 440px;
-    max-width: 520px;
-  }
-
   .rest-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1054,41 +1044,6 @@
 
   .hero-stats strong {
     font-size: 21px;
-  }
-
-  .scene-discover {
-    height: 350px;
-    max-width: 100%;
-  }
-
-  .scene-discover .scene-disc {
-    width: 208px;
-    height: 208px;
-  }
-
-  .scene-discover .fc-rating {
-    top: 0;
-    right: 0;
-    padding: 9px 11px;
-  }
-
-  .scene-discover .fc-genie {
-    left: 0;
-    bottom: 0;
-    max-width: 200px;
-    padding: 10px 11px;
-  }
-
-  .scene-discover .fc-genie p {
-    font-size: 11.5px;
-  }
-
-  .scene-discover .fc-dish,
-  .scene-discover .fc-order,
-  .scene-discover .float-chip,
-  .scene-discover .spark.s2,
-  .scene-discover .spark.s4 {
-    display: none;
   }
 
   .genie-banner {

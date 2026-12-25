@@ -361,7 +361,6 @@ export default function Discover({
         <div className="genie-banner-art" aria-hidden="true">
           <span className="gb-bubble gb-1">“Make it two”</span>
           <span className="gb-bubble gb-2">“No peanuts, please”</span>
-          <span className="gb-bubble gb-3">“Jain lunch, gluten free”</span>
           <span className="gb-plate gb-plate-1">
             <img src="/img/biryani-2.jpg" alt="" />
           </span>

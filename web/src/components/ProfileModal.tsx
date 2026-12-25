@@ -3,7 +3,7 @@ import type { Meta, User } from '../types';
 import { ApiError, apiJson } from '../lib/api';
 import { ALLERGEN_LABELS, DIET_LABELS } from '../lib/visuals';
 import { AllergenIcon, DietIcon } from './foodIcons';
-import { IconMapPin } from './icons';
+import { IconCheck, IconMapPin } from './icons';
 import { CloseButton, Overlay } from './ui';
 
 const FALLBACK_ALLERGENS = ['gluten', 'tree_nut', 'peanut', 'soy', 'dairy', 'egg', 'shellfish'];
@@ -131,7 +131,11 @@ export default function ProfileModal({
                       <strong>{d.label}</strong>
                       <small>{d.hint}</small>
                     </span>
-                    {on && <span className="diet-check">✓</span>}
+                    {on && (
+                      <span className="diet-check">
+                        <IconCheck size={11} />
+                      </span>
+                    )}
                   </button>
                 );
               })}

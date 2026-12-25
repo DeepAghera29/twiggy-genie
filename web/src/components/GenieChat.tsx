@@ -11,6 +11,7 @@ import {
 } from '../lib/visuals';
 import { DietIcon, StatusIcon } from './foodIcons';
 import {
+  IconArrowDown,
   IconArrowRight,
   IconBag,
   IconBike,
@@ -121,7 +122,17 @@ export default function GenieChat({
   useEffect(() => {
     if (messages.length === 0) return;
     const el = scrollRef.current;
-    if (el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+    if (!el) return;
+    const anchor = el.querySelector('.chat-anchor');
+    if (!anchor) return;
+    // The panel grows with the conversation, so follow the new reply on the page
+    // and keep the composer visible instead of scrolling an inner box.
+    const composer = el.parentElement?.querySelector<HTMLElement>('.composer');
+    const vh = window.innerHeight;
+    const anchorDelta = anchor.getBoundingClientRect().bottom - vh + 24;
+    const composerDelta = composer ? composer.getBoundingClientRect().bottom - vh + 16 : 0;
+    const delta = Math.max(anchorDelta, composerDelta);
+    if (delta > 0) window.scrollBy({ top: delta, behavior: 'smooth' });
   }, [messages, busy]);
 
   const chatConfirm =
@@ -214,7 +225,6 @@ export default function GenieChat({
                       <strong>{s.title}</strong>
                       <small>“{s.text}”</small>
                     </span>
-                    <IconArrowRight size={15} />
                   </button>
                 ))}
               </div>
@@ -318,7 +328,7 @@ export default function GenieChat({
           <span>
             <IconShield size={12} /> Genie always shows a preview and waits for your yes before ordering
           </span>
-          <span className="composer-hint-keys">Enter ↵ to send</span>
+          <span className="composer-hint-keys">Enter to send</span>
         </div>
       </section>
 
@@ -523,7 +533,7 @@ function ToolTraceList({ tools }: { tools: ToolTrace[] }) {
           {running === 0 && totalMs > 0 ? `${totalMs} ms` : ''}
         </span>
         <span className="trace-chevron" aria-hidden="true">
-          ▾
+          <IconArrowDown size={13} />
         </span>
       </button>
       {open && (
@@ -549,7 +559,8 @@ function ToolTraceList({ tools }: { tools: ToolTrace[] }) {
                   <div className="trace-args">{formatArgs(t.args)}</div>
                   {t.ok !== undefined && (
                     <div className="trace-res">
-                      {t.ok ? '✓' : '✗'} {t.summary ?? (t.ok ? 'ok' : 'failed')}
+                      {t.ok ? <IconCheck size={11} /> : <IconX size={11} />}
+                      <span>{t.summary ?? (t.ok ? 'ok' : 'failed')}</span>
                     </div>
                   )}
                 </div>

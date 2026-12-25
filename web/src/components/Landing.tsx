@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Meta } from '../types';
 import { ALLERGEN_LABELS, DIET_LABELS } from '../lib/visuals';
 import FoodScene from './FoodScene';
+import DishCarousel from './DishCarousel';
 import { AllergenIcon } from './foodIcons';
 import {
   IconAlert,
@@ -20,80 +21,15 @@ import {
   IconReceipt,
   IconShield,
   IconSparkles,
-  IconStar,
   IconThermo,
   IconUser,
   IconUsers,
   IconUtensils,
   Logo,
 } from './icons';
-import { VegMark } from './ui';
 
 const FALLBACK_ALLERGENS = ['gluten', 'tree_nut', 'peanut', 'soy', 'dairy', 'egg', 'shellfish'];
 const FALLBACK_CITIES = ['Bengaluru', 'Mumbai', 'Delhi', 'Hyderabad', 'Pune', 'Chennai'];
-
-const DISHES = [
-  {
-    name: 'Hyderabadi Dum Biryani',
-    place: 'Biryani Junction',
-    img: '/img/biryani-1.jpg',
-    price: 329,
-    eta: 28,
-    rating: '4.6',
-    veg: false,
-    tag: 'Dum-cooked',
-  },
-  {
-    name: 'Masala Dosa',
-    place: 'Madras Tiffin Room',
-    img: '/img/south-2.jpg',
-    price: 149,
-    eta: 18,
-    rating: '4.5',
-    veg: true,
-    tag: 'Crisp & golden',
-  },
-  {
-    name: 'Paneer Tikka',
-    place: 'Punjab Grill House',
-    img: '/img/paneer-2.jpg',
-    price: 269,
-    eta: 22,
-    rating: '4.6',
-    veg: true,
-    tag: 'Charred to order',
-  },
-  {
-    name: 'Hakka Noodles',
-    place: 'Wok & Roll',
-    img: '/img/chinese-1.jpg',
-    price: 199,
-    eta: 20,
-    rating: '4.3',
-    veg: true,
-    tag: 'Wok-tossed',
-  },
-  {
-    name: 'Rasmalai',
-    place: 'Mithai Mahal',
-    img: '/img/dessert-2.jpg',
-    price: 129,
-    eta: 15,
-    rating: '4.5',
-    veg: true,
-    tag: 'Sweet ending',
-  },
-  {
-    name: 'Kerala Meen Curry',
-    place: 'Coastal Catch',
-    img: '/img/seafood-1.jpg',
-    price: 349,
-    eta: 30,
-    rating: '4.4',
-    veg: false,
-    tag: 'Coastal classic',
-  },
-];
 
 const STEPS = [
   {
@@ -576,34 +512,7 @@ export default function Landing({
             </p>
           </div>
 
-          <div className="ls-dish-grid">
-            {DISHES.map((d) => (
-              <article key={d.name} className="ls-dish">
-                <div className="ls-dish-photo">
-                  <img src={d.img} alt={d.name} loading="lazy" />
-                  <span className="ls-dish-tag">{d.tag}</span>
-                </div>
-                <div className="ls-dish-body">
-                  <div className="ls-dish-top">
-                    <VegMark type={d.veg ? 'veg' : 'nonveg'} size="sm" />
-                    <span className="ls-dish-rating">
-                      <IconStar size={13} /> {d.rating}
-                    </span>
-                  </div>
-                  <h3>{d.name}</h3>
-                  <p>
-                    {d.place} · {d.eta} min
-                  </p>
-                  <div className="ls-dish-foot">
-                    <strong>₹{d.price}</strong>
-                    <span>
-                      <IconCheck size={13} /> Profile-checked
-                    </span>
-                  </div>
-                </div>
-              </article>
-            ))}
-          </div>
+          <DishCarousel />
 
           <div className="ls-cuisine-strip" aria-label="Cuisines on Twiggy">
             {['Biryani', 'South Indian', 'North Indian', 'Street Food', 'Chinese', 'Desserts', 'Healthy', 'Seafood'].map(
