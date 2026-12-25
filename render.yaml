@@ -1,0 +1,32 @@
+# Render Blueprint for Twiggy Genie.
+# Dashboard: New + -> Blueprint -> pick this repository -> Apply.
+# The persistent disk at /data is required for SQLite (users, carts, orders, confirmations).
+# GROQ_API_KEY is optional (voice input only) and is prompted for on creation.
+services:
+  - type: web
+    name: twiggy-genie
+    runtime: docker
+    branch: main
+    plan: starter
+    region: singapore
+    healthCheckPath: /api/health
+    autoDeploy: true
+    disk:
+      name: twiggy-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: AUTH_SECRET
+        generateValue: true
+      - key: ORDER_STAGE_MS
+        value: "4000"
+      - key: STREAM_DELAY_MS
+        value: "8"
+      - key: WEATHER_ENABLED
+        value: "true"
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_STT_MODEL
+        value: whisper-large-v3-turbo
