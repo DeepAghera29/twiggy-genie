@@ -19,6 +19,7 @@
   background: linear-gradient(135deg, #fff3e2 0%, #ffe7cf 46%, #ffd9c0 100%);
   border: 1px solid rgba(255, 255, 255, 0.85);
   box-shadow: var(--shadow-md);
+  overflow: hidden;
 }
 
 .d-hero-bg {

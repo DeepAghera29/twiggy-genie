@@ -128,12 +128,27 @@ export default function GenieChat({
     // The panel grows with the conversation, so follow the new reply on the page
     // and keep the composer visible instead of scrolling an inner box.
     const composer = el.parentElement?.querySelector<HTMLElement>('.composer');
+    const composerHint = el.parentElement?.querySelector<HTMLElement>('.composer-hint');
     const vh = window.innerHeight;
-    const anchorDelta = anchor.getBoundingClientRect().bottom - vh + 24;
-    const composerDelta = composer ? composer.getBoundingClientRect().bottom - vh + 16 : 0;
+    // On phones the tab bar is fixed to the bottom of the viewport; keep the
+    // composer and confirm bar clear of it instead of scrolling underneath it.
+    const nav = document.querySelector<HTMLElement>('.nav-tabs');
+    let navInset = 0;
+    if (nav && getComputedStyle(nav).position === 'fixed') {
+      const navRect = nav.getBoundingClientRect();
+      if (navRect.height > 0 && navRect.top > vh * 0.5) navInset = Math.max(0, vh - navRect.top + 10);
+    }
+    const visibleBottom = vh - navInset;
+    const anchorDelta = anchor.getBoundingClientRect().bottom - visibleBottom + 24;
+    const composerDelta = Math.max(
+      composer ? composer.getBoundingClientRect().bottom - visibleBottom + 16 : 0,
+      composerHint ? composerHint.getBoundingClientRect().bottom - visibleBottom + 16 : 0,
+    );
     const delta = Math.max(anchorDelta, composerDelta);
     if (delta > 0) window.scrollBy({ top: delta, behavior: 'smooth' });
-  }, [messages, busy]);
+    // The confirm bar appears with the preview state after the reply lands and
+    // pushes the composer down, so re-run when pending/preview changes too.
+  }, [messages, busy, pending, preview]);
 
   const chatConfirm =
     preview && preview.source === 'chat' && (pending === 'confirm_order' || pending === 'extra_confirm');

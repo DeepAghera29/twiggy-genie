@@ -459,9 +459,25 @@
 }
 
 @media (max-width: 760px) {
+  /* backdrop-filter on .topnav would make it the containing block for the
+     position: fixed bottom nav-tabs below, pinning the tab bar inside the
+     header instead of the viewport. Drop the blur on phones so the tab bar
+     anchors to the viewport and the logo has the full header row. */
+  .topnav {
+    background: rgba(255, 248, 239, 0.96);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
   .topnav-inner {
     height: 60px;
     padding: 8px 14px;
+  }
+
+  /* The tab capsule is fixed to the bottom on phones, so it no longer pushes
+     the right-side actions across; pin them to the right edge explicitly. */
+  .nav-right {
+    margin-left: auto;
   }
 
   .nav-tabs {
