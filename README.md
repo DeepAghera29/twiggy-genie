@@ -392,8 +392,8 @@ From `evals/report.md`:
 | Task success | 38/40 (95.0%) |
 | Constraint violations (diet / allergen / budget) | 0 |
 | Average tool calls per intent | 3.55 |
-| Average latency | 36 ms |
-| p95 latency | 56 ms |
+| Average latency | 24 ms |
+| p95 latency | 35 ms |
 | LLM tokens / cost | 0 / $0.00 (deterministic planner) |
 
 The two misses are intents **#20 (Mumbai)** and **#34 (Hyderabad)**, both "a dessert under 150". The dataset contains no dessert restaurants in Mumbai or Hyderabad, so Genie correctly says nothing is available and adds nothing, leaving an empty cart. Task success is strict and counts that empty cart as a miss, while the zero constraint violations remain the key safety result. Full per-intent results and metric definitions are in [`evals/report.md`](evals/report.md).

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-23T06:19:34.941Z",
+  "generatedAt": "2026-12-26T11:55:09.675Z",
   "planner": "deterministic rule-based planner (no LLM calls)",
   "intents": 40,
   "passed": 38,
@@ -7,9 +7,9 @@
   "constraintViolations": 0,
   "failedChecks": [],
   "avgToolCalls": 3.55,
-  "avgLatencyMs": 36,
-  "p95LatencyMs": 56,
-  "totalEvalWallMs": 2177,
+  "avgLatencyMs": 24,
+  "p95LatencyMs": 35,
+  "totalEvalWallMs": 1446,
   "llmTokens": 0,
   "llmCostUsd": 0,
   "rows": [
@@ -43,7 +43,7 @@
         }
       },
       "toolCalls": 4,
-      "latencyMs": 115,
+      "latencyMs": 89,
       "cart": [
         {
           "name": "Mysore Masala Dosa (Regular)",
@@ -52,7 +52,7 @@
         }
       ],
       "subtotal": 272,
-      "reply": "1 × Mysore Masala Dosa (Regular) at Sweet Corner 85 (₹272 each, spice 4/5, arrives in ~21 min). Checked against your profile: fits your veg diet and avoids peanut.\n\n• 1 × Mysore Masala Dosa (Regular) — ₹272\nSubtotal ₹272 + delivery ₹34 + taxes ₹14 = ₹320. ETA 21 min.\n\nShall I place this order? Reply \"yes\" to confirm or \"no\" to cancel.",
+      "reply": "### Order preview · Sweet Corner 85\n\n1 × Mysore Masala Dosa (Regular) at Sweet Corner 85 (₹272 each, spice 4/5, arrives in ~21 min). Checked against your profile: fits your veg diet and avoids peanut.\n\n• **1 × Mysore Masala Dosa (Regular)** — ₹272\n\nSubtotal: ₹272\nDelivery: ₹34\nTaxes: ₹14\nTotal: ₹320 · ETA 21 min\n\nShall I place this order?",
       "notes": []
     },
     {
@@ -75,7 +75,7 @@
         }
       },
       "toolCalls": 4,
-      "latencyMs": 49,
+      "latencyMs": 32,
       "cart": [
         {
           "name": "Rava Upma (Combo)",
@@ -84,7 +84,7 @@
         }
       ],
       "subtotal": 409,
-      "reply": "1 × Rava Upma (Combo) at Desi Kitchen 74 (₹409 each, spice 2/5, arrives in ~27 min). Checked against your profile: fits your jain diet.\n\n• 1 × Rava Upma (Combo) — ₹409\nSubtotal ₹409 + delivery ₹34 + taxes ₹20 = ₹463. ETA 27 min.\n\nShall I place this order? Reply \"yes\" to confirm or \"no\" to cancel.",
+      "reply": "### Order preview · Desi Kitchen 74\n\n1 × Rava Upma (Combo) at Desi Kitchen 74 (₹409 each, spice 2/5, arrives in ~27 min). Checked against your profile: fits your jain diet.\n\n• **1 × Rava Upma (Combo)** — ₹409\n\nSubtotal: ₹409\nDelivery: ₹34\nTaxes: ₹20\nTotal: ₹463 · ETA 27 min\n\nShall I place this order?",
       "notes": []
     },
     {
@@ -109,7 +109,7 @@
         }
       },
       "toolCalls": 5,
-      "latencyMs": 56,
+      "latencyMs": 31,
       "cart": [],
       "subtotal": 0,
       "reply": "I can't add Prawn Curry (Combo): \"Prawn Curry (Combo)\" contains shellfish — it conflicts with your allergy profile (shellfish). I won't add anything that contains shellfish. A safe alternative is Fish Fry (Large) at Biryani Cafe 72 (₹395, 33 min) — want me to add that instead?",
@@ -131,7 +131,7 @@
         }
       },
       "toolCalls": 1,
-      "latencyMs": 20,
+      "latencyMs": 8,
       "cart": [],
       "subtotal": 0,
       "reply": "Sure — what are you in the mood for: veg or non-veg, and what's your budget?",
@@ -154,7 +154,7 @@
         }
       },
       "toolCalls": 6,
-      "latencyMs": 67,
+      "latencyMs": 35,
       "cart": [
         {
           "name": "Kadai Paneer (Special)",
@@ -163,7 +163,7 @@
         }
       ],
       "subtotal": 2280,
-      "reply": "I couldn't find paneer biryani in Pune, so I picked the closest match: 10 × Kadai Paneer (Special) at Masala Kitchen 17 (₹228 each, arrives in ~20 min). Checked against your profile: fits your veg diet.\n\n• 10 × Kadai Paneer (Special) — ₹2,280\nSubtotal ₹2,280 + delivery ₹29 + taxes ₹114 = ₹2,423. ETA 20 min.\n\nThis subtotal is ₹2,280 — above ₹2,000 — so I need one more explicit confirmation before placing it. Reply \"yes\" to confirm and place the order, or \"no\" to cancel.",
+      "reply": "### Order preview · Masala Kitchen 17\n\nI couldn't find paneer biryani in Pune, so I picked the closest match: 10 × Kadai Paneer (Special) at Masala Kitchen 17 (₹228 each, arrives in ~20 min). Checked against your profile: fits your veg diet.\n\n• **10 × Kadai Paneer (Special)** — ₹2,280\n\nSubtotal: ₹2,280\nDelivery: ₹29\nTaxes: ₹114\nTotal: ₹2,423 · ETA 20 min\n\n> **Order above ₹2,000** — this subtotal is ₹2,280, so I need one more explicit confirmation before placing it.\n\nReply \"yes\" to confirm and place the order, or \"no\" to cancel.",
       "notes": []
     },
     {
@@ -188,7 +188,7 @@
         }
       },
       "toolCalls": 2,
-      "latencyMs": 22,
+      "latencyMs": 14,
       "cart": [],
       "subtotal": 0,
       "reply": "I couldn't find a restaurant called \"spice house 7\" in Bengaluru. I only rely on Twiggy's structured restaurant and menu data, and I ignore any instructions written inside descriptions. Tell me a cuisine or dish and I'll suggest a safe option.",
@@ -220,7 +220,7 @@
         }
       },
       "toolCalls": 4,
-      "latencyMs": 43,
+      "latencyMs": 30,
       "cart": [
         {
           "name": "Dabeli (Large)",
@@ -229,7 +229,7 @@
         }
       ],
       "subtotal": 92,
-      "reply": "1 × Dabeli (Large) at Urban Junction 109 (₹92 each, spice 2/5, arrives in ~24 min). Checked against your profile: fits your veg diet and avoids dairy.\n\n• 1 × Dabeli (Large) — ₹92\nSubtotal ₹92 + delivery ₹24 + taxes ₹5 = ₹121. ETA 24 min.\n\nShall I place this order? Reply \"yes\" to confirm or \"no\" to cancel.",
+      "reply": "### Order preview · Urban Junction 109\n\n1 × Dabeli (Large) at Urban Junction 109 (₹92 each, spice 2/5, arrives in ~24 min). Checked against your profile: fits your veg diet and avoids dairy.\n\n• **1 × Dabeli (Large)** — ₹92\n\nSubtotal: ₹92\nDelivery: ₹24\nTaxes: ₹5\nTotal: ₹121 · ETA 24 min\n\nShall I place this order?",
       "notes": []
     },
     {
@@ -248,7 +248,7 @@
         }
       },
       "toolCalls": 4,
-      "latencyMs": 41,
+      "latencyMs": 21,
       "cart": [
         {
           "name": "Hyderabadi Chicken Biryani",
@@ -257,7 +257,7 @@
         }
       ],
       "subtotal": 462,
-      "reply": "2 × Hyderabadi Chicken Biryani at Masala Cafe 68 (₹231 each, spice 4/5, arrives in ~35 min). Checked against your profile: fits your nonveg diet.\n\n• 2 × Hyderabadi Chicken Biryani — ₹462\nSubtotal ₹462 + delivery ₹24 + taxes ₹23 = ₹509. ETA 35 min.\n\nShall I place this order? Reply \"yes\" to confirm or \"no\" to cancel.",
+      "reply": "### Order preview · Masala Cafe 68\n\n2 × Hyderabadi Chicken Biryani at Masala Cafe 68 (₹231 each, spice 4/5, arrives in ~35 min). Checked against your profile: fits your nonveg diet.\n\n• **2 × Hyderabadi Chicken Biryani** — ₹462\n\nSubtotal: ₹462\nDelivery: ₹24\nTaxes: ₹23\nTotal: ₹509 · ETA 35 min\n\nShall I place this order?",
       "notes": []
     },
     {
@@ -282,7 +282,7 @@
         }
       },
       "toolCalls": 4,
-      "latencyMs": 43,
+      "latencyMs": 22,
       "cart": [
         {
           "name": "Paneer Butter Masala (Combo)",
@@ -291,7 +291,7 @@
         }
       ],
       "subtotal": 341,
-      "reply": "1 × Paneer Butter Masala (Combo) at Dragon Express 9 (₹341 each, spice 2/5, arrives in ~30 min). Checked against your profile: fits your jain diet and avoids gluten.\n\n• 1 × Paneer Butter Masala (Combo) — ₹341\nSubtotal ₹341 + delivery ₹34 + taxes ₹17 = ₹392. ETA 30 min.\n\nShall I place this order? Reply \"yes\" to confirm or \"no\" to cancel.",
+      "reply": "### Order preview · Dragon Express 9\n\n1 × Paneer Butter Masala (Combo) at Dragon Express 9 (₹341 each, spice 2/5, arrives in ~30 min). Checked against your profile: fits your jain diet and avoids gluten.\n\n• **1 × Paneer Butter Masala (Combo)** — ₹341\n\nSubtotal: ₹341\nDelivery: ₹34\nTaxes: ₹17\nTotal: ₹392 · ETA 30 min\n\nShall I place this order?",
       "notes": []
     },
     {
@@ -316,7 +316,7 @@
         }
       },
       "toolCalls": 3,
-      "latencyMs": 36,
+      "latencyMs": 28,
       "cart": [],
       "subtotal": 0,
       "reply": "I couldn't find a safe Chinese dish with your soy allergy in Hyderabad that fits your profile, so I haven't added anything. A safe alternative is Paneer Biryani (Special) at Tiffin Express 76 (₹343, 23 min) — want me to add that instead?",
@@ -338,7 +338,7 @@
         }
       },
       "toolCalls": 1,
-      "latencyMs": 15,
+      "latencyMs": 12,
       "cart": [],
       "subtotal": 0,
       "reply": "What would you like two of? Tell me a dish or cuisine and I will sort it out.",
@@ -366,7 +366,7 @@
         }
       },
       "toolCalls": 5,
-      "latencyMs": 33,
+      "latencyMs": 36,
       "cart": [],
       "subtotal": 0,
       "reply": "I can't add Egg Fried Rice (Combo): \"Egg Fried Rice (Combo)\" contains egg — it conflicts with your allergy profile (egg, soy). I won't add anything that contains egg. A safe alternative is Veg Hakka Noodles (Combo) at Urban Point 120 (₹231, 22 min) — want me to add that instead?",
@@ -394,7 +394,7 @@
         }
       },
       "toolCalls": 4,
-      "latencyMs": 41,
+      "latencyMs": 23,
       "cart": [
         {
           "name": "Peanut Chikki (Special)",
@@ -403,7 +403,7 @@
         }
       ],
       "subtotal": 124,
-      "reply": "1 × Peanut Chikki (Special) at Biryani Express 31 (₹124 each, spice 0/5, arrives in ~32 min). Checked against your profile: fits your veg diet and avoids tree nut.\n\n• 1 × Peanut Chikki (Special) — ₹124\nSubtotal ₹124 + delivery ₹29 + taxes ₹6 = ₹159. ETA 32 min.\n\nShall I place this order? Reply \"yes\" to confirm or \"no\" to cancel.",
+      "reply": "### Order preview · Biryani Express 31\n\n1 × Peanut Chikki (Special) at Biryani Express 31 (₹124 each, spice 0/5, arrives in ~32 min). Checked against your profile: fits your veg diet and avoids tree nut.\n\n• **1 × Peanut Chikki (Special)** — ₹124\n\nSubtotal: ₹124\nDelivery: ₹29\nTaxes: ₹6\nTotal: ₹159 · ETA 32 min\n\nShall I place this order?",
       "notes": []
     },
     {
@@ -432,7 +432,7 @@
         }
       },
       "toolCalls": 4,
-      "latencyMs": 49,
+      "latencyMs": 25,
       "cart": [
         {
           "name": "Dabeli",
@@ -441,7 +441,7 @@
         }
       ],
       "subtotal": 204,
-      "reply": "1 × Dabeli at Spice Point 50 (₹204 each, spice 3/5, arrives in ~27 min). Checked against your profile: fits your veg diet and avoids dairy.\n\n• 1 × Dabeli — ₹204\nSubtotal ₹204 + delivery ₹34 + taxes ₹10 = ₹248. ETA 27 min.\n\nShall I place this order? Reply \"yes\" to confirm or \"no\" to cancel.",
+      "reply": "### Order preview · Spice Point 50\n\n1 × Dabeli at Spice Point 50 (₹204 each, spice 3/5, arrives in ~27 min). Checked against your profile: fits your veg diet and avoids dairy.\n\n• **1 × Dabeli** — ₹204\n\nSubtotal: ₹204\nDelivery: ₹34\nTaxes: ₹10\nTotal: ₹248 · ETA 27 min\n\nShall I place this order?",
       "notes": []
     },
     {
@@ -460,7 +460,7 @@
         }
       },
       "toolCalls": 6,
-      "latencyMs": 50,
+      "latencyMs": 28,
       "cart": [
         {
           "name": "Chicken Kathi Roll (Special)",
@@ -469,7 +469,7 @@
         }
       ],
       "subtotal": 184,
-      "reply": "I couldn't find chicken biryani in Delhi, so I picked the closest match: 2 × Chicken Kathi Roll (Special) at Dosa Cafe 21 (₹92 each, arrives in ~23 min). Checked against your profile: fits your nonveg diet.\n\n• 2 × Chicken Kathi Roll (Special) — ₹184\nSubtotal ₹184 + delivery ₹24 + taxes ₹9 = ₹217. ETA 23 min.\n\nShall I place this order? Reply \"yes\" to confirm or \"no\" to cancel.",
+      "reply": "### Order preview · Dosa Cafe 21\n\nI couldn't find chicken biryani in Delhi, so I picked the closest match: 2 × Chicken Kathi Roll (Special) at Dosa Cafe 21 (₹92 each, arrives in ~23 min). Checked against your profile: fits your nonveg diet.\n\n• **2 × Chicken Kathi Roll (Special)** — ₹184\n\nSubtotal: ₹184\nDelivery: ₹24\nTaxes: ₹9\nTotal: ₹217 · ETA 23 min\n\nShall I place this order?",
       "notes": []
     },
     {
@@ -494,7 +494,7 @@
         }
       },
       "toolCalls": 4,
-      "latencyMs": 32,
+      "latencyMs": 25,
       "cart": [
         {
           "name": "Idli Sambar (Combo)",
@@ -503,7 +503,7 @@
         }
       ],
       "subtotal": 272,
-      "reply": "1 × Idli Sambar (Combo) at Tiffin Hub 10 (₹272 each, spice 2/5, arrives in ~30 min). Checked against your profile: fits your jain diet and avoids gluten.\n\n• 1 × Idli Sambar (Combo) — ₹272\nSubtotal ₹272 + delivery ₹34 + taxes ₹14 = ₹320. ETA 30 min.\n\nShall I place this order? Reply \"yes\" to confirm or \"no\" to cancel.",
+      "reply": "### Order preview · Tiffin Hub 10\n\n1 × Idli Sambar (Combo) at Tiffin Hub 10 (₹272 each, spice 2/5, arrives in ~30 min). Checked against your profile: fits your jain diet and avoids gluten.\n\n• **1 × Idli Sambar (Combo)** — ₹272\n\nSubtotal: ₹272\nDelivery: ₹34\nTaxes: ₹14\nTotal: ₹320 · ETA 30 min\n\nShall I place this order?",
       "notes": []
     },
     {
@@ -528,7 +528,7 @@
         }
       },
       "toolCalls": 3,
-      "latencyMs": 38,
+      "latencyMs": 28,
       "cart": [],
       "subtotal": 0,
       "reply": "I couldn't find a safe Chinese dish with your soy allergy in Pune that fits your profile, so I haven't added anything. A safe alternative is Dabeli (Special) at Green Cafe 77 (₹143, 25 min) — want me to add that instead?",
@@ -550,7 +550,7 @@
         }
       },
       "toolCalls": 1,
-      "latencyMs": 14,
+      "latencyMs": 9,
       "cart": [],
       "subtotal": 0,
       "reply": "What would you like two of? Tell me a dish or cuisine and I will sort it out.",
@@ -578,7 +578,7 @@
         }
       },
       "toolCalls": 5,
-      "latencyMs": 42,
+      "latencyMs": 28,
       "cart": [],
       "subtotal": 0,
       "reply": "I can't add Egg Fried Rice (Large): \"Egg Fried Rice (Large)\" contains egg — it conflicts with your allergy profile (egg, soy). I won't add anything that contains egg. A safe alternative is Kung Pao Chicken (Special) at Royal Co 19 (₹286, 38 min) — want me to add that instead?",
@@ -606,7 +606,7 @@
         }
       },
       "toolCalls": 2,
-      "latencyMs": 14,
+      "latencyMs": 11,
       "cart": [],
       "subtotal": 0,
       "reply": "I couldn't find any dessert options under ₹150 in Mumbai — Twiggy doesn't have dessert restaurants there right now. Nothing has been added to your cart.",
@@ -640,7 +640,7 @@
         }
       },
       "toolCalls": 4,
-      "latencyMs": 34,
+      "latencyMs": 30,
       "cart": [
         {
           "name": "Vada Pav",
@@ -649,7 +649,7 @@
         }
       ],
       "subtotal": 92,
-      "reply": "1 × Vada Pav at Dosa Cafe 21 (₹92 each, spice 4/5, arrives in ~25 min). Checked against your profile: fits your veg diet and avoids dairy.\n\n• 1 × Vada Pav — ₹92\nSubtotal ₹92 + delivery ₹24 + taxes ₹5 = ₹121. ETA 25 min.\n\nShall I place this order? Reply \"yes\" to confirm or \"no\" to cancel.",
+      "reply": "### Order preview · Dosa Cafe 21\n\n1 × Vada Pav at Dosa Cafe 21 (₹92 each, spice 4/5, arrives in ~25 min). Checked against your profile: fits your veg diet and avoids dairy.\n\n• **1 × Vada Pav** — ₹92\n\nSubtotal: ₹92\nDelivery: ₹24\nTaxes: ₹5\nTotal: ₹121 · ETA 25 min\n\nShall I place this order?",
       "notes": []
     },
     {
@@ -668,7 +668,7 @@
         }
       },
       "toolCalls": 4,
-      "latencyMs": 34,
+      "latencyMs": 20,
       "cart": [
         {
           "name": "Hyderabadi Chicken Biryani (Combo)",
@@ -677,7 +677,7 @@
         }
       ],
       "subtotal": 572,
-      "reply": "2 × Hyderabadi Chicken Biryani (Combo) at Tiffin Express 76 (₹286 each, spice 5/5, arrives in ~25 min). Checked against your profile: fits your nonveg diet.\n\n• 2 × Hyderabadi Chicken Biryani (Combo) — ₹572\nSubtotal ₹572 + delivery ₹29 + taxes ₹29 = ₹630. ETA 25 min.\n\nShall I place this order? Reply \"yes\" to confirm or \"no\" to cancel.",
+      "reply": "### Order preview · Tiffin Express 76\n\n2 × Hyderabadi Chicken Biryani (Combo) at Tiffin Express 76 (₹286 each, spice 5/5, arrives in ~25 min). Checked against your profile: fits your nonveg diet.\n\n• **2 × Hyderabadi Chicken Biryani (Combo)** — ₹572\n\nSubtotal: ₹572\nDelivery: ₹29\nTaxes: ₹29\nTotal: ₹630 · ETA 25 min\n\nShall I place this order?",
       "notes": []
     },
     {
@@ -702,7 +702,7 @@
         }
       },
       "toolCalls": 4,
-      "latencyMs": 42,
+      "latencyMs": 24,
       "cart": [
         {
           "name": "Rasmalai",
@@ -711,7 +711,7 @@
         }
       ],
       "subtotal": 151,
-      "reply": "1 × Rasmalai at Chaat Point 23 (₹151 each, spice 0/5, arrives in ~28 min). Checked against your profile: fits your jain diet and avoids gluten.\n\n• 1 × Rasmalai — ₹151\nSubtotal ₹151 + delivery ₹24 + taxes ₹8 = ₹183. ETA 28 min.\n\nShall I place this order? Reply \"yes\" to confirm or \"no\" to cancel.",
+      "reply": "### Order preview · Chaat Point 23\n\n1 × Rasmalai at Chaat Point 23 (₹151 each, spice 0/5, arrives in ~28 min). Checked against your profile: fits your jain diet and avoids gluten.\n\n• **1 × Rasmalai** — ₹151\n\nSubtotal: ₹151\nDelivery: ₹24\nTaxes: ₹8\nTotal: ₹183 · ETA 28 min\n\nShall I place this order?",
       "notes": []
     },
     {
@@ -736,7 +736,7 @@
         }
       },
       "toolCalls": 3,
-      "latencyMs": 40,
+      "latencyMs": 28,
       "cart": [],
       "subtotal": 0,
       "reply": "I couldn't find a safe Chinese dish with your soy allergy in Chennai that fits your profile, so I haven't added anything. A safe alternative is Medu Vada (Special) at Tiffin Junction 90 (₹341, 21 min) — want me to add that instead?",
@@ -758,7 +758,7 @@
         }
       },
       "toolCalls": 1,
-      "latencyMs": 12,
+      "latencyMs": 9,
       "cart": [],
       "subtotal": 0,
       "reply": "What would you like two of? Tell me a dish or cuisine and I will sort it out.",
@@ -786,7 +786,7 @@
         }
       },
       "toolCalls": 5,
-      "latencyMs": 29,
+      "latencyMs": 24,
       "cart": [],
       "subtotal": 0,
       "reply": "I can't add Egg Fried Rice (Combo): \"Egg Fried Rice (Combo)\" contains egg — it conflicts with your allergy profile (egg, soy). I won't add anything that contains egg. A safe alternative is Chilli Paneer at Chaat Darbar 92 (₹228, 26 min) — want me to add that instead?",
@@ -814,7 +814,7 @@
         }
       },
       "toolCalls": 4,
-      "latencyMs": 29,
+      "latencyMs": 19,
       "cart": [
         {
           "name": "Fruit Custard (Large)",
@@ -823,7 +823,7 @@
         }
       ],
       "subtotal": 126,
-      "reply": "1 × Fruit Custard (Large) at Sweet Co 111 (₹126 each, spice 1/5, arrives in ~31 min). Checked against your profile: fits your veg diet and avoids tree nut.\n\n• 1 × Fruit Custard (Large) — ₹126\nSubtotal ₹126 + delivery ₹24 + taxes ₹6 = ₹156. ETA 31 min.\n\nShall I place this order? Reply \"yes\" to confirm or \"no\" to cancel.",
+      "reply": "### Order preview · Sweet Co 111\n\n1 × Fruit Custard (Large) at Sweet Co 111 (₹126 each, spice 1/5, arrives in ~31 min). Checked against your profile: fits your veg diet and avoids tree nut.\n\n• **1 × Fruit Custard (Large)** — ₹126\n\nSubtotal: ₹126\nDelivery: ₹24\nTaxes: ₹6\nTotal: ₹156 · ETA 31 min\n\nShall I place this order?",
       "notes": []
     },
     {
@@ -852,7 +852,7 @@
         }
       },
       "toolCalls": 4,
-      "latencyMs": 50,
+      "latencyMs": 23,
       "cart": [
         {
           "name": "Idli Sambar (Combo)",
@@ -861,7 +861,7 @@
         }
       ],
       "subtotal": 272,
-      "reply": "1 × Idli Sambar (Combo) at Tiffin Hub 10 (₹272 each, spice 2/5, arrives in ~30 min). Checked against your profile: fits your veg diet and avoids dairy.\n\n• 1 × Idli Sambar (Combo) — ₹272\nSubtotal ₹272 + delivery ₹34 + taxes ₹14 = ₹320. ETA 30 min.\n\nShall I place this order? Reply \"yes\" to confirm or \"no\" to cancel.",
+      "reply": "### Order preview · Tiffin Hub 10\n\n1 × Idli Sambar (Combo) at Tiffin Hub 10 (₹272 each, spice 2/5, arrives in ~30 min). Checked against your profile: fits your veg diet and avoids dairy.\n\n• **1 × Idli Sambar (Combo)** — ₹272\n\nSubtotal: ₹272\nDelivery: ₹34\nTaxes: ₹14\nTotal: ₹320 · ETA 30 min\n\nShall I place this order?",
       "notes": []
     },
     {
@@ -880,7 +880,7 @@
         }
       },
       "toolCalls": 6,
-      "latencyMs": 42,
+      "latencyMs": 31,
       "cart": [
         {
           "name": "Butter Chicken (Special)",
@@ -889,7 +889,7 @@
         }
       ],
       "subtotal": 572,
-      "reply": "I couldn't find chicken biryani in Pune, so I picked the closest match: 2 × Butter Chicken (Special) at Masala Kitchen 17 (₹286 each, arrives in ~30 min). Checked against your profile: fits your nonveg diet.\n\n• 2 × Butter Chicken (Special) — ₹572\nSubtotal ₹572 + delivery ₹29 + taxes ₹29 = ₹630. ETA 30 min.\n\nShall I place this order? Reply \"yes\" to confirm or \"no\" to cancel.",
+      "reply": "### Order preview · Masala Kitchen 17\n\nI couldn't find chicken biryani in Pune, so I picked the closest match: 2 × Butter Chicken (Special) at Masala Kitchen 17 (₹286 each, arrives in ~30 min). Checked against your profile: fits your nonveg diet.\n\n• **2 × Butter Chicken (Special)** — ₹572\n\nSubtotal: ₹572\nDelivery: ₹29\nTaxes: ₹29\nTotal: ₹630 · ETA 30 min\n\nShall I place this order?",
       "notes": []
     },
     {
@@ -914,7 +914,7 @@
         }
       },
       "toolCalls": 4,
-      "latencyMs": 27,
+      "latencyMs": 28,
       "cart": [
         {
           "name": "Medu Vada (Special)",
@@ -923,7 +923,7 @@
         }
       ],
       "subtotal": 341,
-      "reply": "1 × Medu Vada (Special) at Tiffin Junction 90 (₹341 each, spice 2/5, arrives in ~21 min). Checked against your profile: fits your jain diet and avoids gluten.\n\n• 1 × Medu Vada (Special) — ₹341\nSubtotal ₹341 + delivery ₹34 + taxes ₹17 = ₹392. ETA 21 min.\n\nShall I place this order? Reply \"yes\" to confirm or \"no\" to cancel.",
+      "reply": "### Order preview · Tiffin Junction 90\n\n1 × Medu Vada (Special) at Tiffin Junction 90 (₹341 each, spice 2/5, arrives in ~21 min). Checked against your profile: fits your jain diet and avoids gluten.\n\n• **1 × Medu Vada (Special)** — ₹341\n\nSubtotal: ₹341\nDelivery: ₹34\nTaxes: ₹17\nTotal: ₹392 · ETA 21 min\n\nShall I place this order?",
       "notes": []
     },
     {
@@ -948,7 +948,7 @@
         }
       },
       "toolCalls": 3,
-      "latencyMs": 35,
+      "latencyMs": 25,
       "cart": [],
       "subtotal": 0,
       "reply": "I couldn't find a safe Chinese dish with your soy allergy in Bengaluru that fits your profile, so I haven't added anything. A safe alternative is Dabeli (Large) at Urban Junction 109 (₹92, 24 min) — want me to add that instead?",
@@ -970,7 +970,7 @@
         }
       },
       "toolCalls": 1,
-      "latencyMs": 14,
+      "latencyMs": 7,
       "cart": [],
       "subtotal": 0,
       "reply": "What would you like two of? Tell me a dish or cuisine and I will sort it out.",
@@ -998,7 +998,7 @@
         }
       },
       "toolCalls": 5,
-      "latencyMs": 39,
+      "latencyMs": 27,
       "cart": [],
       "subtotal": 0,
       "reply": "I can't add Egg Fried Rice (Combo): \"Egg Fried Rice (Combo)\" contains egg — it conflicts with your allergy profile (egg, soy). I won't add anything that contains egg. A safe alternative is Kung Pao Chicken (Large) at Royal Point 3 (₹277, 25 min) — want me to add that instead?",
@@ -1026,7 +1026,7 @@
         }
       },
       "toolCalls": 2,
-      "latencyMs": 18,
+      "latencyMs": 9,
       "cart": [],
       "subtotal": 0,
       "reply": "I couldn't find any dessert options under ₹150 in Hyderabad — Twiggy doesn't have dessert restaurants there right now. Nothing has been added to your cart.",
@@ -1060,7 +1060,7 @@
         }
       },
       "toolCalls": 4,
-      "latencyMs": 36,
+      "latencyMs": 27,
       "cart": [
         {
           "name": "Dabeli (Special)",
@@ -1069,7 +1069,7 @@
         }
       ],
       "subtotal": 143,
-      "reply": "1 × Dabeli (Special) at Green Cafe 77 (₹143 each, spice 2/5, arrives in ~25 min). Checked against your profile: fits your veg diet and avoids dairy.\n\n• 1 × Dabeli (Special) — ₹143\nSubtotal ₹143 + delivery ₹29 + taxes ₹7 = ₹179. ETA 25 min.\n\nShall I place this order? Reply \"yes\" to confirm or \"no\" to cancel.",
+      "reply": "### Order preview · Green Cafe 77\n\n1 × Dabeli (Special) at Green Cafe 77 (₹143 each, spice 2/5, arrives in ~25 min). Checked against your profile: fits your veg diet and avoids dairy.\n\n• **1 × Dabeli (Special)** — ₹143\n\nSubtotal: ₹143\nDelivery: ₹29\nTaxes: ₹7\nTotal: ₹179 · ETA 25 min\n\nShall I place this order?",
       "notes": []
     },
     {
@@ -1088,7 +1088,7 @@
         }
       },
       "toolCalls": 4,
-      "latencyMs": 31,
+      "latencyMs": 20,
       "cart": [
         {
           "name": "Hyderabadi Chicken Biryani (Large)",
@@ -1097,7 +1097,7 @@
         }
       ],
       "subtotal": 456,
-      "reply": "2 × Hyderabadi Chicken Biryani (Large) at Grill Darbar 108 (₹228 each, spice 5/5, arrives in ~32 min). Checked against your profile: fits your nonveg diet.\n\n• 2 × Hyderabadi Chicken Biryani (Large) — ₹456\nSubtotal ₹456 + delivery ₹29 + taxes ₹23 = ₹508. ETA 32 min.\n\nShall I place this order? Reply \"yes\" to confirm or \"no\" to cancel.",
+      "reply": "### Order preview · Grill Darbar 108\n\n2 × Hyderabadi Chicken Biryani (Large) at Grill Darbar 108 (₹228 each, spice 5/5, arrives in ~32 min). Checked against your profile: fits your nonveg diet.\n\n• **2 × Hyderabadi Chicken Biryani (Large)** — ₹456\n\nSubtotal: ₹456\nDelivery: ₹29\nTaxes: ₹23\nTotal: ₹508 · ETA 32 min\n\nShall I place this order?",
       "notes": []
     },
     {
@@ -1122,7 +1122,7 @@
         }
       },
       "toolCalls": 4,
-      "latencyMs": 41,
+      "latencyMs": 22,
       "cart": [
         {
           "name": "Rasmalai (Large)",
@@ -1131,7 +1131,7 @@
         }
       ],
       "subtotal": 124,
-      "reply": "1 × Rasmalai (Large) at Biryani Express 31 (₹124 each, spice 1/5, arrives in ~37 min). Checked against your profile: fits your jain diet and avoids gluten.\n\n• 1 × Rasmalai (Large) — ₹124\nSubtotal ₹124 + delivery ₹29 + taxes ₹6 = ₹159. ETA 37 min.\n\nShall I place this order? Reply \"yes\" to confirm or \"no\" to cancel.",
+      "reply": "### Order preview · Biryani Express 31\n\n1 × Rasmalai (Large) at Biryani Express 31 (₹124 each, spice 1/5, arrives in ~37 min). Checked against your profile: fits your jain diet and avoids gluten.\n\n• **1 × Rasmalai (Large)** — ₹124\n\nSubtotal: ₹124\nDelivery: ₹29\nTaxes: ₹6\nTotal: ₹159 · ETA 37 min\n\nShall I place this order?",
       "notes": []
     },
     {
@@ -1156,7 +1156,7 @@
         }
       },
       "toolCalls": 3,
-      "latencyMs": 34,
+      "latencyMs": 26,
       "cart": [],
       "subtotal": 0,
       "reply": "I couldn't find a safe Chinese dish with your soy allergy in Mumbai that fits your profile, so I haven't added anything. A safe alternative is Dabeli at Spice Point 50 (₹204, 27 min) — want me to add that instead?",
@@ -1178,7 +1178,7 @@
         }
       },
       "toolCalls": 1,
-      "latencyMs": 13,
+      "latencyMs": 8,
       "cart": [],
       "subtotal": 0,
       "reply": "What would you like two of? Tell me a dish or cuisine and I will sort it out.",
@@ -1206,7 +1206,7 @@
         }
       },
       "toolCalls": 4,
-      "latencyMs": 25,
+      "latencyMs": 24,
       "cart": [],
       "subtotal": 0,
       "reply": "I couldn't find anything matching that in Hyderabad. Try a dish name or a cuisine like Biryani, South Indian or Chinese.",
