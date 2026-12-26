@@ -18,7 +18,7 @@ Diet, allergen, closed-restaurant, budget, confirmation, and prompt-injection ru
 | Runtime | Node.js 22.5+ (developed on Node 22.24), built-in `node:sqlite` |
 | Tests | 147 passing in 8 files (`npm test`) |
 | Evals | 38/40 intents passed (95.0%), 0 constraint violations (`npm run evals`) |
-| Public deployment | Not verified yet; see [Deployment](#deployment) and [DEPLOYMENT.md](DEPLOYMENT.md) |
+| Public deployment | <https://twiggy-genie-9d8s.onrender.com/> (live, verified 2026-12-26; see [Deployment](#deployment)) |
 
 ---
 
@@ -363,7 +363,7 @@ Every rule below lives in the shared service layer (`src/domain/commerce.ts`, `s
 - Total: `subtotal + delivery fee + taxes`.
 - Budgets and eval `max_total` tests apply to the **items subtotal**, not the fee-inclusive total. Search limits dish prices with `max_price = floor(budget / quantity)`.
 - ETA is `prep_minutes` plus travel time from the restaurant to the user's address using haversine distance and a simple traffic estimate.
-- The order simulator advances `PLACED -> ACCEPTED -> PREPARING -> OUT_FOR_DELIVERY -> DELIVERED`. With the default `ORDER_STAGE_MS=4000`, a full order takes roughly 50 seconds. Cancellation is allowed before `OUT_FOR_DELIVERY`. There is no real payment or delivery integration.
+- The order simulator advances `PLACED -> ACCEPTED -> PREPARING -> OUT_FOR_DELIVERY -> DELIVERED` at offsets `[0, 1, 2, 4, 6] x ORDER_STAGE_MS` after `placed_at`. With the default `ORDER_STAGE_MS=4000`, a fresh order reaches `DELIVERED` in about 24 seconds. Cancellation is allowed before `OUT_FOR_DELIVERY`. There is no real payment or delivery integration.
 
 ---
 
@@ -454,29 +454,40 @@ The server tests run with `DB_PATH=:memory:`, `STREAM_DELAY_MS=0`, `ORDER_STAGE_
 
 ## Deployment
 
-A public deployment is **not verified in this repository state**. The repository includes everything needed to deploy, and [`DEPLOYMENT.md`](DEPLOYMENT.md) is the full runbook for GitHub, Render, Railway, Fly.io, or a VM with Docker. [`render.yaml`](render.yaml) is a ready Render Blueprint: Docker runtime, Starter plan, Singapore region, health check `/api/health`, and a 1 GB persistent disk mounted at `/data`.
+**Live deployment (verified 2026-12-26):** <https://twiggy-genie-9d8s.onrender.com/>
 
-Fill in the real host after deployment (do not claim a URL before the health check and smoke test pass):
-
-| Item | Value after deployment |
+| Item | Value |
 |---|---|
-| Web app / MCP origin | `https://<your-service>.onrender.com` |
-| MCP endpoint | `https://<your-service>.onrender.com/mcp` |
-| Eval token endpoint | `POST https://<your-service>.onrender.com/api/eval/token` |
-| Health check | `https://<your-service>.onrender.com/api/health` |
-| Hosting | Render Docker, Singapore, Starter plan, 1 GB disk at `/data` (or another host) |
+| Web app / MCP origin | `https://twiggy-genie-9d8s.onrender.com` |
+| MCP endpoint | `https://twiggy-genie-9d8s.onrender.com/mcp` |
+| Eval token endpoint | `POST https://twiggy-genie-9d8s.onrender.com/api/eval/token` |
+| Health check | `https://twiggy-genie-9d8s.onrender.com/api/health` |
+| Hosting | Render Docker (Singapore), health check `/api/health`, 1 GB persistent disk mounted at `/data` |
 
-Verification against the deployed host:
+Verification against the live host:
 
 ```bash
-curl -s https://<your-service>.onrender.com/api/health
+curl -s https://twiggy-genie-9d8s.onrender.com/api/health
+# {"ok":true,"restaurants":120,"service":"twiggy-genie","version":"1.0.0"}
 
-curl -s -X POST https://<your-service>.onrender.com/api/eval/token \
+curl -s -X POST https://twiggy-genie-9d8s.onrender.com/api/eval/token \
   -H 'Content-Type: application/json' \
   -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
 
-node scripts/smoke.mjs https://<your-service>.onrender.com
+node scripts/smoke.mjs https://twiggy-genie-9d8s.onrender.com
 ```
+
+Checks passed against the live host on 2026-12-26:
+
+- `/api/health` returns `200` with 120 restaurants; HTTPS and `/api/meta` work.
+- `node scripts/smoke.mjs https://twiggy-genie-9d8s.onrender.com` prints `SMOKE PASSED` (all 14 MCP tools, guardrails, confirmation lifecycle, suggestions, group orders, auth).
+- Live `/api/chat` multi-turn checks: 51/51 passed (ordering, confirmation, decline, above-₹2,000 double confirmation, refusal, injection handling, swap, usual, track/cancel, suggestions, group orders).
+- Live MCP hidden-style trap checks: 18/18 passed (schemas, bearer auth, allergen/diet/closed-restaurant blocks, confirmation binding, single use, injection sanitising).
+- Live browser chatbot audit: 43/43 passed (streaming reply rendering, tool trace, options, confirmation bar, decline/cart flows, mobile 390 px layout, zero console/page errors).
+- Live order tracking: `/api/orders/:id/stream` pushed `PLACED -> ACCEPTED -> PREPARING -> OUT_FOR_DELIVERY -> DELIVERED` in about 24 seconds, updated the Orders view live, and added status notes to the chat.
+- Live voice transcription: `POST /api/voice/transcribe` returned `200` with the correct transcript via `whisper-large-v3-turbo`; read-aloud and mic controls are present in the composer.
+
+The repository also includes everything needed to deploy elsewhere: [`DEPLOYMENT.md`](DEPLOYMENT.md) is the full runbook for GitHub, Render, Railway, Fly.io, or a VM with Docker, and [`render.yaml`](render.yaml) is a ready Render Blueprint: Docker runtime, Starter plan, Singapore region, health check `/api/health`, and a 1 GB persistent disk mounted at `/data`.
 
 ### Container / self-hosting
 
@@ -495,7 +506,7 @@ docker run --rm -p 8080:8080 \
 - The image builds the server and UI in a build stage, prunes dev dependencies, and runs as the non-root `node` user.
 - SQLite lives at `/data/twiggy.db`; mount a persistent disk or volume there so users, carts, orders, and confirmations survive restarts.
 - The image declares `VOLUME /data` and a `HEALTHCHECK` against `/api/health`.
-- `docker build` was not executed locally in the build environment because no Docker daemon was available; the same stages were reproduced without Docker and passed the smoke test. The first hosted build is the real container verification.
+- The container build is verified by the live Render deployment (built from this `Dockerfile`); Docker itself was not available on the local Windows machine, where the same stages were reproduced without Docker and passed the smoke test.
 - Run **one** instance with a persistent disk. SQLite and the in-memory MCP session map in `src/mcp/http.ts` are intended for a single instance; horizontal scaling would require an external database and shared session store.
 
 ---

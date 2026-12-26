@@ -3,6 +3,9 @@
 This is the manual runbook for shipping Twiggy Genie to a public URL that judges can use for the
 automated MCP tests (`POST /api/eval/token` + `/mcp`) and for the web review.
 
+**Live deployment (verified 2026-12-26):** <https://twiggy-genie-9d8s.onrender.com/> — see the
+Deployment section of [`README.md`](README.md) for the verification commands and results.
+
 **What gets deployed:** one Node 22 container running the Express API, the authenticated
 Streamable-HTTP MCP server at `/mcp`, the Genie chat SSE endpoint and the built React UI
 (`web/dist`), with a SQLite database seeded on first boot from `data/restaurants.json` +
@@ -273,8 +276,8 @@ Replace `<host>` below with your origin, e.g. `twiggy-genie.onrender.com`.
    app is unaffected.
 
 8. **Order simulation** — with `ORDER_STAGE_MS=4000`, a placed order moves through PLACED →
-   ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED over roughly 50 seconds, streamed to the
-   Orders tab over SSE. Set `ORDER_STAGE_MS=1000` on the host if you want faster demos.
+   ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED over roughly 24 seconds, streamed to the
+   Orders tab and chat over SSE. Set `ORDER_STAGE_MS=1000` on the host if you want faster demos.
 
 ---
 
