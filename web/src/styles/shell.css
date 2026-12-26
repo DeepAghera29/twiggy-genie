@@ -48,6 +48,7 @@
   position: relative;
   display: inline-flex;
   align-items: center;
+  min-height: 40px;
   gap: 7px;
   padding: 9px 18px;
   border: none;

@@ -1,5 +1,11 @@
+import dns from 'node:dns';
 import fs from 'node:fs';
 import path from 'node:path';
+
+// Prefer IPv4 for outbound calls (Groq voice, Open-Meteo weather). On dual-stack
+// hosts where IPv6 is advertised but not routable, Node's fetch can otherwise
+// spend its connect timeout on an unreachable IPv6 address and fail.
+dns.setDefaultResultOrder('ipv4first');
 
 function loadDotEnv(file = '.env'): void {
   const full = path.resolve(process.cwd(), file);
