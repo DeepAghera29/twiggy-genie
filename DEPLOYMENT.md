@@ -3,7 +3,7 @@
 This is the manual runbook for shipping Twiggy Genie to a public URL that judges can use for the
 automated MCP tests (`POST /api/eval/token` + `/mcp`) and for the web review.
 
-**Live deployment (verified 2026-12-26):** <https://twiggy-genie-9d8s.onrender.com/> — see the
+**Live deployment (verified 2026-12-27):** <https://twiggy-genie-9d8s.onrender.com/> — see the
 Deployment section of [`README.md`](README.md) for the verification commands and results.
 
 **What gets deployed:** one Node 22 container running the Express API, the authenticated

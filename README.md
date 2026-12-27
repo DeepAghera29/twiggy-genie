@@ -18,7 +18,7 @@ Diet, allergen, closed-restaurant, budget, confirmation, and prompt-injection ru
 | Runtime | Node.js 22.5+ (developed on Node 22.24), built-in `node:sqlite` |
 | Tests | 147 passing in 8 files (`npm test`) |
 | Evals | 38/40 intents passed (95.0%), 0 constraint violations (`npm run evals`) |
-| Public deployment | <https://twiggy-genie-9d8s.onrender.com/> (live, verified 2026-12-26; see [Deployment](#deployment)) |
+| Public deployment | <https://twiggy-genie-9d8s.onrender.com/> (live, verified 2026-12-27; see [Deployment](#deployment)) |
 
 ---
 
@@ -392,8 +392,8 @@ From `evals/report.md`:
 | Task success | 38/40 (95.0%) |
 | Constraint violations (diet / allergen / budget) | 0 |
 | Average tool calls per intent | 3.55 |
-| Average latency | 24 ms |
-| p95 latency | 35 ms |
+| Average latency | 97 ms |
+| p95 latency | 139 ms |
 | LLM tokens / cost | 0 / $0.00 (deterministic planner) |
 
 The two misses are intents **#20 (Mumbai)** and **#34 (Hyderabad)**, both "a dessert under 150". The dataset contains no dessert restaurants in Mumbai or Hyderabad, so Genie correctly says nothing is available and adds nothing, leaving an empty cart. Task success is strict and counts that empty cart as a miss, while the zero constraint violations remain the key safety result. Full per-intent results and metric definitions are in [`evals/report.md`](evals/report.md).
@@ -454,7 +454,7 @@ The server tests run with `DB_PATH=:memory:`, `STREAM_DELAY_MS=0`, `ORDER_STAGE_
 
 ## Deployment
 
-**Live deployment (verified 2026-12-26):** <https://twiggy-genie-9d8s.onrender.com/>
+**Live deployment (verified 2026-12-27 on the latest build):** <https://twiggy-genie-9d8s.onrender.com/>
 
 | Item | Value |
 |---|---|
@@ -477,7 +477,7 @@ curl -s -X POST https://twiggy-genie-9d8s.onrender.com/api/eval/token \
 node scripts/smoke.mjs https://twiggy-genie-9d8s.onrender.com
 ```
 
-Checks passed against the live host on 2026-12-26:
+Checks passed against the live host on 2026-12-27:
 
 - `/api/health` returns `200` with 120 restaurants; HTTPS and `/api/meta` work.
 - `node scripts/smoke.mjs https://twiggy-genie-9d8s.onrender.com` prints `SMOKE PASSED` (all 14 MCP tools, guardrails, confirmation lifecycle, suggestions, group orders, auth).
@@ -486,6 +486,7 @@ Checks passed against the live host on 2026-12-26:
 - Live browser chatbot audit: 43/43 passed (streaming reply rendering, tool trace, options, confirmation bar, decline/cart flows, mobile 390 px layout, zero console/page errors).
 - Live order tracking: `/api/orders/:id/stream` pushed `PLACED -> ACCEPTED -> PREPARING -> OUT_FOR_DELIVERY -> DELIVERED` in about 24 seconds, updated the Orders view live, and added status notes to the chat.
 - Live voice transcription: `POST /api/voice/transcribe` returned `200` with the correct transcript via `whisper-large-v3-turbo`; read-aloud and mic controls are present in the composer.
+- Live weather/time suggestions: `/api/suggestions` resolved live Open-Meteo weather (`weather.source = "live"`) and returned safe picks for the caller's profile.
 
 The repository also includes everything needed to deploy elsewhere: [`DEPLOYMENT.md`](DEPLOYMENT.md) is the full runbook for GitHub, Render, Railway, Fly.io, or a VM with Docker, and [`render.yaml`](render.yaml) is a ready Render Blueprint: Docker runtime, Starter plan, Singapore region, health check `/api/health`, and a 1 GB persistent disk mounted at `/data`.
 
