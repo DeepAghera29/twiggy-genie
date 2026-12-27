@@ -28,7 +28,7 @@ Streamable-HTTP MCP server at `/mcp`, the Genie chat SSE endpoint and the built 
 node --version          # must be 22.13+ (built-in node:sqlite)
 npm ci
 npm run typecheck
-npm test                # 147 tests
+npm test                # 148 tests
 node scripts/smoke.mjs  # against a running server on :8080
 npm run evals           # writes evals/report.md + results.json
 npm run build
@@ -305,7 +305,7 @@ project summary at the top of `README.md`, add it next to the **Web app** line.
 | `POST /api/eval/token` creates a fresh user, returns `{ token }`, token works on `/mcp` | `curl` in Step 4.3, then Inspector / smoke test |
 | README explains how to get a test token | `README.md` → *Evaluation contract* (`POST /api/eval/token`), plus the deployed example |
 | MCP server at `/mcp`, Streamable HTTP, bearer per user, 14 tools with typed schemas | Inspector `tools/list`; `node scripts/smoke.mjs https://<host>` |
-| Confirmation flow, guardrails in code, ₹2,000 re-confirmation | Covered by `npm test` (147 tests) and live smoke |
+| Confirmation flow, guardrails in code, ₹2,000 re-confirmation | Covered by `npm test` (148 tests) and live smoke |
 | Evals in README (task success, violations, tool calls, latency, cost) | `README.md` → *Evals*; regenerate with `npm run evals` if you want fresh numbers |
 | `ARCHITECTURE.md` | In repo |
 | Deployment | Live HTTPS origin from Step 2–3, health check green |

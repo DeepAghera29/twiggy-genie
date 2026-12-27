@@ -1,8 +1,10 @@
 import { createApp } from './app.js';
+import { ensureDemoAccounts } from './auth.js';
 import { config } from './config.js';
 import { closeDb, getDb } from './db.js';
 
 getDb();
+ensureDemoAccounts();
 const app = createApp();
 const server = app.listen(config.port, () => {
   console.log(`Twiggy Genie listening on http://localhost:${config.port}`);

@@ -16,7 +16,7 @@ Diet, allergen, closed-restaurant, budget, confirmation, and prompt-injection ru
 | MCP endpoint | `POST /mcp` with `Authorization: Bearer <token>` |
 | Evaluation token contract | `POST /api/eval/token` returns `{ token }` usable directly as the MCP bearer token |
 | Runtime | Node.js 22.5+ (developed on Node 22.24), built-in `node:sqlite` |
-| Tests | 147 passing in 8 files (`npm test`) |
+| Tests | 148 passing in 8 files (`npm test`) |
 | Evals | 38/40 intents passed (95.0%), 0 constraint violations (`npm run evals`) |
 | Public deployment | <https://twiggy-genie-9d8s.onrender.com/> (live, verified 2026-12-27; see [Deployment](#deployment)) |
 | Test logins | See [Test logins](#test-logins) |
@@ -84,7 +84,7 @@ Leave the server running on `:8080`, then in another terminal:
 
 ```bash
 npm run typecheck
-npm test                         # 147 tests in 8 files; uses an in-memory SQLite DB
+npm test                         # 148 tests in 8 files; uses an in-memory SQLite DB
 node scripts/smoke.mjs           # end-to-end REST + MCP + chat smoke test against localhost:8080
 npm run evals                    # optional: runs 40 intents and rewrites evals/report.md + evals/results.json
 ```
@@ -95,7 +95,7 @@ If you use a different port or host, pass it to the smoke script: `node scripts/
 
 ## Test logins
 
-Two ready-made demo accounts exist on the live deployment and work from a fresh incognito window (verified 2026-12-27). On a fresh local database, create them with **Sign up** using the same email and password.
+Two ready-made demo accounts exist on the live deployment and work from a fresh incognito window (verified 2026-12-27). On boot, the server re-creates these accounts if they are missing (`ensureDemoAccounts()` in `src/auth.ts`), so the logins keep working after restarts even on ephemeral storage. On a fresh local database they are seeded automatically by `npm start` / `npm run dev`, or can be created with **Sign up** using the same email and password.
 
 | Account | Email | Password | Profile |
 |---|---|---|---|
@@ -140,7 +140,7 @@ Known gaps are listed in [Known limitations](#known-limitations) and [Deployment
 | Ordering agent (runtime) | `src/agent/parse.ts`, `src/agent/planner.ts` | Deterministic rule-based parser and planner: no LLM, 0 tokens, $0 | Active for chat ordering, edits, tracking, and group flows |
 | Voice transcription (optional runtime) | `POST /api/voice/transcribe` in `src/routes/api.ts` -> `src/domain/voice.ts` | Groq Speech-to-Text, `whisper-large-v3-turbo` | Enabled on the live deployment when `GROQ_API_KEY` is set; the key stays server-side |
 | LLM planner hook | `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` in `src/config.ts` | Any OpenAI-compatible API | Reserved placeholders only; no LLM planner is implemented in this build |
-| Development assistant | Code, tests, and verification scripts | OpenCode AI coding agent | Used during development; changes were reviewed, covered by 147 tests, and re-verified against the live app |
+| Development assistant | Code, tests, and verification scripts | OpenCode AI coding agent | Used during development; changes were reviewed, covered by 148 tests, and re-verified against the live app |
 
 - **Eval usage:** the 40 eval intents run with 0 LLM tokens and $0 model cost (`evals/report.md`).
 - **Voice usage:** Groq is called only when a user records a clip; the transcript is returned to the browser and not stored by the app.
@@ -467,7 +467,7 @@ Eval latencies are server-measured on loopback with `STREAM_DELAY_MS=0` and a de
 ## Tests
 
 ```bash
-npm test            # 147 tests across 8 files (Vitest)
+npm test            # 148 tests across 8 files (Vitest)
 npm run typecheck
 node scripts/smoke.mjs   # requires a running server; exercises REST, MCP, and chat
 ```
@@ -519,7 +519,7 @@ The server tests run with `DB_PATH=:memory:`, `STREAM_DELAY_MS=0`, `ORDER_STAGE_
 | MCP endpoint | `https://twiggy-genie-9d8s.onrender.com/mcp` |
 | Eval token endpoint | `POST https://twiggy-genie-9d8s.onrender.com/api/eval/token` |
 | Health check | `https://twiggy-genie-9d8s.onrender.com/api/health` |
-| Hosting | Render Docker (Singapore), health check `/api/health`, 1 GB persistent disk mounted at `/data` |
+| Hosting | Render Docker (Singapore), health check `/api/health`; `render.yaml` requests Starter + a 1 GB disk at `/data` (see cold-start note below) |
 
 Verification against the live host:
 
@@ -546,6 +546,15 @@ Checks passed against the live host on 2026-12-27:
 - Live weather/time suggestions: `/api/suggestions` resolved live Open-Meteo weather (`weather.source = "live"`) and returned safe picks for the caller's profile.
 
 The repository also includes everything needed to deploy elsewhere: [`DEPLOYMENT.md`](DEPLOYMENT.md) is the full runbook for GitHub, Render, Railway, Fly.io, or a VM with Docker, and [`render.yaml`](render.yaml) is a ready Render Blueprint: Docker runtime, Starter plan, Singapore region, health check `/api/health`, and a 1 GB persistent disk mounted at `/data`.
+
+### Render cold starts and persistence
+
+If the Render service runs on the **Free** instance type, Render sleeps it after 15 minutes without traffic and shows its `SERVICE WAKING UP` page on the next request while the container starts (seconds to tens of seconds). Free instances also have an ephemeral filesystem, so SQLite at `/data/twiggy.db` resets on every wake-up or restart. A **Starter** instance does not sleep, and a 1 GB disk mounted at `/data` keeps users, carts, orders, and confirmations across restarts.
+
+- **Recommended:** in Render Dashboard, open the `twiggy-genie` service, set **Settings -> Instance Type** to Starter, confirm a disk is mounted at `/data` (the Blueprint creates `twiggy-data`), and deploy. First loads are then immediate and data persists.
+- **Free-tier workaround:** point an external uptime monitor (for example UptimeRobot or cron-job.org) at `GET /api/health` every 10-14 minutes to keep the instance warm. This reduces cold starts and data resets, but an external restart loses the SQLite data again.
+- **Resilience in code:** the two documented demo accounts are re-created on every server boot if missing, so README test logins survive ephemeral restarts. Other users and orders only persist with a mounted disk.
+- **For automated tests:** call `POST /api/eval/token` to create a fresh user and token; it never depends on persisted data.
 
 ### Container / self-hosting
 

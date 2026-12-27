@@ -6,6 +6,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { createApp } from './app.js';
+import { ensureDemoAccounts } from './auth.js';
 import { config } from './config.js';
 import { closeDb } from './db.js';
 
@@ -223,6 +224,39 @@ describe('HTTP API — auth, profile and the eval token contract', () => {
     ]);
     expect(meta.body.diets).toContain('jain');
     expect(meta.body.allergens).toContain('peanut');
+  });
+
+  it('boot-seeds the documented demo accounts idempotently', async () => {
+    ensureDemoAccounts();
+    ensureDemoAccounts();
+
+    const demo = await api('POST', '/api/auth/login', null, {
+      email: 'demo@twiggy.test',
+      password: 'TwiggyDemo123!',
+    });
+    expect(demo.status).toBe(200);
+    expect(demo.body.user).toMatchObject({
+      email: 'demo@twiggy.test',
+      name: 'Demo Tester',
+      city: 'Bengaluru',
+      diet: 'nonveg',
+      allergens: [],
+      budget: 800,
+    });
+
+    const veg = await api('POST', '/api/auth/login', null, {
+      email: 'veg@twiggy.test',
+      password: 'VegDemo12345!',
+    });
+    expect(veg.status).toBe(200);
+    expect(veg.body.user).toMatchObject({
+      email: 'veg@twiggy.test',
+      name: 'Veg Tester',
+      city: 'Mumbai',
+      diet: 'veg',
+      allergens: ['peanut'],
+      budget: 400,
+    });
   });
 
   it('signs up, logs in, and reads/updates the profile behind bearer auth', async () => {

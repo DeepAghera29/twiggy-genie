@@ -151,6 +151,36 @@ export function login(email: string, password: string): { token: string; user: U
   return { token: signToken(user.id), user };
 }
 
+// Public demo accounts documented in README.md. Re-created on boot if missing so
+// the README test logins keep working after restarts on ephemeral storage. Existing
+// accounts are left untouched (passwords are never reset).
+const DEMO_ACCOUNTS: CreateUserInput[] = [
+  {
+    email: 'demo@twiggy.test',
+    password: 'TwiggyDemo123!',
+    name: 'Demo Tester',
+    city: 'Bengaluru',
+    diet: 'nonveg',
+    allergens: [],
+    budget: 800,
+  },
+  {
+    email: 'veg@twiggy.test',
+    password: 'VegDemo12345!',
+    name: 'Veg Tester',
+    city: 'Mumbai',
+    diet: 'veg',
+    allergens: ['peanut'],
+    budget: 400,
+  },
+];
+
+export function ensureDemoAccounts(): void {
+  for (const account of DEMO_ACCOUNTS) {
+    if (!getUserByEmail(account.email)) createUser(account);
+  }
+}
+
 export class AuthError extends Error {
   constructor(
     public code: string,
