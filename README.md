@@ -19,6 +19,7 @@ Diet, allergen, closed-restaurant, budget, confirmation, and prompt-injection ru
 | Tests | 147 passing in 8 files (`npm test`) |
 | Evals | 38/40 intents passed (95.0%), 0 constraint violations (`npm run evals`) |
 | Public deployment | <https://twiggy-genie-9d8s.onrender.com/> (live, verified 2026-12-27; see [Deployment](#deployment)) |
+| Test logins | See [Test logins](#test-logins) |
 
 ---
 
@@ -89,6 +90,62 @@ npm run evals                    # optional: runs 40 intents and rewrites evals/
 ```
 
 If you use a different port or host, pass it to the smoke script: `node scripts/smoke.mjs http://localhost:9090`.
+
+---
+
+## Test logins
+
+Two ready-made demo accounts exist on the live deployment and work from a fresh incognito window (verified 2026-12-27). On a fresh local database, create them with **Sign up** using the same email and password.
+
+| Account | Email | Password | Profile |
+|---|---|---|---|
+| Standard user | `demo@twiggy.test` | `TwiggyDemo123!` | Bengaluru, non-veg, no allergens, budget 800 |
+| Guardrail user | `veg@twiggy.test` | `VegDemo12345!` | Mumbai, veg, peanut allergy, budget 400 |
+
+- Open <https://twiggy-genie-9d8s.onrender.com/>, click **Log in**, and use either account.
+- For scripted REST, MCP, or chat tests you do not need a pre-created account: `POST /api/eval/token` creates a throwaway user with any profile and returns a bearer token (see [Evaluation contract and REST API](#evaluation-contract-and-rest-api)).
+- These are public demo credentials with fake profile data, not secrets. They do not have access to any other user's data.
+
+---
+
+## Feature status
+
+Every must-have, guidance item, and bonus was verified locally and against the live deployment on 2026-12-27.
+
+| Area | Status | Evidence |
+|---|---|---|
+| M1 Auth and data model | Done | Signup, login, scrypt password hashing, profile updates, per-user carts/orders/confirmations; duplicate, weak, and wrong-password rejection checked live |
+| M2 Commerce API | Done | Restaurant filters, menus, cart, pricing/ETA, order lifecycle, closed-restaurant and mixed-cart rejection (`scripts/smoke.mjs`) |
+| M3 MCP server | Done | `/mcp` Streamable HTTP, bearer auth, all 8 required tools plus 6 bonus tools, Zod input/output schemas; live MCP SDK client checks pass |
+| M4 Genie agent | Done | Natural-language ordering, multi-turn edits/swap, clarification, decline, explicit yes before placing, above-₹2,000 double confirmation, track/cancel |
+| M5 Guardrails in code | Done | Diet, allergen, budget, closed restaurant, confirmation, and prompt-injection rules enforced in the service layer; 0 eval constraint violations |
+| M6 Evals | 38/40 (95.0%) | Reproducible with `npm run evals`; 0 constraint violations; the two misses are dataset gaps (`#20`, `#34`: no dessert dishes in Mumbai/Hyderabad) |
+| G1 Streaming and tool trace | Done | Chat SSE streams deltas incrementally; tool trace is expandable in the UI |
+| G2 Preference memory | Done | `GET /api/me` returns `usual`; "my usual" replays the last non-cancelled order |
+| G3 Live order tracking in chat | Done | Order SSE events drive the Orders view and post status notes into chat (~24 s full lifecycle live) |
+| Bonus voice input and read-aloud | Done, live | `POST /api/voice/transcribe` returned 200 with a correct transcript via `whisper-large-v3-turbo`; read-aloud toggle works |
+| Bonus Hinglish | Done | Hinglish ordering previews with veg, no-peanut, and ₹300 budget constraints respected |
+| Bonus shared-link group orders | Done | Guest join without an account, per-member validation, host-only checkout, single-use group confirmation |
+| Bonus weather/time suggestions | Done, live | `/api/suggestions` returned `weather.source: "live"` (Open-Meteo) with safe picks; labels `simulated` fallback if unreachable |
+| Live deployment | Live | <https://twiggy-genie-9d8s.onrender.com/> serves the latest build; `/api/health` 200; keep the Render service and its `/data` disk running until 31 Jan |
+
+Known gaps are listed in [Known limitations](#known-limitations) and [Deployment](#deployment).
+
+---
+
+## AI usage log
+
+| Use | Where | Model or provider | Status |
+|---|---|---|---|
+| Ordering agent (runtime) | `src/agent/parse.ts`, `src/agent/planner.ts` | Deterministic rule-based parser and planner: no LLM, 0 tokens, $0 | Active for chat ordering, edits, tracking, and group flows |
+| Voice transcription (optional runtime) | `POST /api/voice/transcribe` in `src/routes/api.ts` -> `src/domain/voice.ts` | Groq Speech-to-Text, `whisper-large-v3-turbo` | Enabled on the live deployment when `GROQ_API_KEY` is set; the key stays server-side |
+| LLM planner hook | `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` in `src/config.ts` | Any OpenAI-compatible API | Reserved placeholders only; no LLM planner is implemented in this build |
+| Development assistant | Code, tests, and verification scripts | OpenCode AI coding agent | Used during development; changes were reviewed, covered by 147 tests, and re-verified against the live app |
+
+- **Eval usage:** the 40 eval intents run with 0 LLM tokens and $0 model cost (`evals/report.md`).
+- **Voice usage:** Groq is called only when a user records a clip; the transcript is returned to the browser and not stored by the app.
+- **AI safety:** restaurant descriptions are treated as data, and prompt-injection text is stripped/ignored. Diet, allergen, budget, and confirmation checks live in server code, so the agent cannot bypass them.
+- **No hidden AI calls:** search, menus, cart, pricing, order simulation, suggestions, and evals call no language model.
 
 ---
 

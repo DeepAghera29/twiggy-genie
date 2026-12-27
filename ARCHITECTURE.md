@@ -66,7 +66,7 @@ flowchart LR
   AGENT -.->|session state| DB
 ```
 
-Why the agent goes through HTTP to its own `/mcp` instead of importing the tools directly: it proves the MCP surface is complete enough for any external assistant, exercises auth and the session binding on every turn, and keeps one code path for "what tools exist". The cost is one loopback round trip per tool call, which is why the 40-intent eval averages tens of milliseconds (36 ms in the latest run).
+Why the agent goes through HTTP to its own `/mcp` instead of importing the tools directly: it proves the MCP surface is complete enough for any external assistant, exercises auth and the session binding on every turn, and keeps one code path for "what tools exist". The cost is one loopback round trip per tool call, which is why the 40-intent eval averages under 100 ms in the latest committed run (97 ms average, 139 ms p95).
 
 ### Module map
 
